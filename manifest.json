@@ -1,0 +1,29 @@
+{
+  "app": "Debt Free",
+  "version": "v5 Windows two-server phone-first Maharashtra",
+  "generated_on": "2026-11-02",
+  "hosting": "Two Windows hosts; IIS/GraphQL+worker public, SQL private",
+  "azure_hosting": false,
+  "identity": "self-hosted ASP.NET Core Identity + OpenIddict technical baseline",
+  "sign_in": "phone OTP primary; SMS vendor gate open",
+  "routing": "same-origin /api/graphql; domain pending",
+  "recovery": "RPO/RTO explicitly undecided",
+  "pilot": "Maharashtra",
+  "epics": 45,
+  "stories": 500,
+  "total_rows": 545,
+  "packages": 545,
+  "priority": {
+    "P0": 269,
+    "P1": 244,
+    "P2": 32
+  },
+  "layer": {
+    "contracts": 198,
+    "frontend": 89,
+    "infra": 51,
+    "backend": 190,
+    "database": 17
+  },
+  "verification": "planning CSV/DAG/package validation only; no app tests or real infra reviewed"
+}
