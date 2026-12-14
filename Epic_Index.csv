@@ -1,0 +1,46 @@
+Epic ID,Epic,Priority,Sprint,Child Story Count,Notes
+DF-EP01,Vision and Delivery Governance,P0,Sprint 0,9,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP02,Market Evidence and 36-State Research,P0,Sprint 0,9,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP03,Customer Segmentation and Pilot Research,P0,Sprint 1,8,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP04,Competitor Intelligence and Feature Synthesis,P0,Sprint 1,8,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP05,Behavioural Science and Advice Safety,P0,Sprint 1,8,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP06,Regulatory and Third-Party Access Gates,P0,Sprint 2,9,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP07,Product Information Architecture and Journeys,P0,Sprint 2,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP08,Brand Tokens and Design System,P0,Sprint 3,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP09,Screen-Level UI Specifications,P0,Sprint 3,14,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP10,Domain Taxonomy and Financial Invariants,P0,Sprint 4,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP11,Architecture and Core Decisions,P0,Sprint 4,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP12,Repository Scaffolding and Developer Workflow,P0,Sprint 5,12,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP13,Authentication Authorization and Session Security,P0,Sprint 6,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP14,Privacy Consent and Data Rights,P0,Sprint 6,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP15,Core Data Schema and Provenance,P0,Sprint 7,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP16,GraphQL REST Contracts and Error Model,P0,Sprint 7,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP17,Web App Shell and Account Experience,P1,Sprint 8,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP18,Mobile App Shell and Account Experience,P1,Sprint 8,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP19,Manual Debt Inventory Domain and API,P1,Sprint 9,11,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP20,Web Debt Inventory and Editing,P1,Sprint 10,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP21,Mobile Debt Inventory and Editing,P1,Sprint 10,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP22,Manual Cash Accounts and Transactions,P1,Sprint 10,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP23,CSV and PDF Statement Import Pipeline,P1,Sprint 11,12,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP24,Ledger Normalization Deduplication and Categorization,P1,Sprint 12,12,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP25,Web and Mobile Transaction Experience,P1,Sprint 12,11,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP26,Credit Card Statement and Revolving Debt Engine,P1,Sprint 13,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP27,Loan Amortization Gold Loans and Interest Models,P1,Sprint 13,11,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP28,Consolidated Debt Dashboard and Financial Snapshots,P1,Sprint 14,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP29,Income Expenses and Budgeting,P1,Sprint 14,11,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP30,Debt Payoff Planning and Simulations,P1,Sprint 15,12,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP31,Repayment Calendar Notifications and Preferences,P1,Sprint 15,13,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP32,Goals Healthy Habits and Hardship Support,P1,Sprint 16,12,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP33,Financial Reports Export and Explainability,P1,Sprint 16,11,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP34,Regional Languages and Accessibility,P1,Sprint 17,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP35,Optional Household Sharing and Safety,P2,Sprint 18,9,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP36,Security and Platform Hardening,P0,Sprint 17,11,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP37,Operations Observability and Customer Support,P1,Sprint 18,11,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP38,Ethical Product Analytics and Controlled Experiments,P1,Sprint 18,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP39,Cross-Platform Verification and Quality Engineering,P0,Sprint 19,12,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP40,Deployment Pilot and Production Release,P0,Sprint 20,14,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP41,Regulated Integrations and Data Partnership Discovery,P2,Sprint 26,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP42,Post-Pilot Optimization and Responsible Intelligence,P2,Sprint 28,10,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP43,Windows Server Hosting and SQL Operations,P0,Sprint 5,24,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP44,Phone-First Self-Hosted Identity and Recovery,P0,Sprint 5,24,Human owned planning rollup; F08 inventory and F19 recovery open
+DF-EP45,Maharashtra Pilot Segmentation and Operational Readiness,P0,Sprint 3,12,Human owned planning rollup; F08 inventory and F19 recovery open

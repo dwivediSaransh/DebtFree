@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/debt-free/schemas/maharashtra-pilot-v5",
+  "title": "Maharashtra pilot opt-in enrollment (planning only)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "consentVersion",
+    "consented",
+    "language",
+    "adultAttestation"
+  ],
+  "properties": {
+    "consentVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "consented": {
+      "const": true
+    },
+    "adultAttestation": {
+      "const": true
+    },
+    "language": {
+      "enum": [
+        "en-IN",
+        "hi-IN",
+        "mr-IN"
+      ]
+    },
+    "selfReportedState": {
+      "enum": [
+        "IN-MH",
+        null
+      ],
+      "description": "Optional voluntarily disclosed pilot state; no GPS inference"
+    },
+    "coarseAreaType": {
+      "enum": [
+        "metro",
+        "nonmetro",
+        "rural",
+        "prefer-not-to-say",
+        null
+      ]
+    },
+    "debtTypes": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 12,
+      "items": {
+        "enum": [
+          "credit-card",
+          "personal",
+          "housing",
+          "vehicle",
+          "gold",
+          "education",
+          "consumer-durable",
+          "microfinance",
+          "informal",
+          "other"
+        ]
+      }
+    },
+    "contactPreference": {
+      "enum": [
+        "in-app",
+        "sms-transactional",
+        "email-verified",
+        "none"
+      ]
+    }
+  },
+  "description": "Do not collect GPS, Aadhaar, PAN, precise address, actual financial balances or medical information here. Consent and data minimization require counsel review."
+}
