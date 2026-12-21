@@ -1,0 +1,632 @@
+{
+  "version": 1,
+  "contractId": "debt-free-preview-consolidation-breakeven-contract-v1",
+  "story": "DF-BE-047",
+  "title": "Lump-sum principal impact and consolidation breakeven preview read contracts for local GraphQL",
+  "authorizationRef": "Owner authorization 22 November 2026 queue planning (DF-OPS-012)",
+  "predecessor": "DF-BE-046",
+  "planRef": "autopilot/projects/debt-free/backend/PREVIEW_CONSOLIDATION_BREAKEVEN_PLAN.json",
+  "upstreamContracts": [
+    "packages/debt-free-foundation/src/index.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_DRAFT_AND_SUMMARY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_ACCOUNT_AND_CONSENT_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_LOCALES_AND_BOUNDARY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_PAYOFF_STRATEGIES_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_FINANCIAL_HEALTH_CONTRACT.json"
+  ],
+  "executionBoundary": {
+    "mode": "local_synthetic_read_only_loopback",
+    "endpointPath": "/graphql",
+    "loopbackOnly": true,
+    "defaultBindAddress": "http://127.0.0.1:5089",
+    "maxRequestBodyBytes": 16384,
+    "mutationsAllowed": false,
+    "subscriptionsAllowed": false,
+    "liveAuthActive": false,
+    "persistenceActive": false,
+    "externalProvidersActive": false,
+    "humanGatesApproved": false,
+    "pendingHumanGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "noRuntimeCSharpChanges": true,
+    "sliceNote": "This slice is a language-neutral JSON specification only. No C# runtime changes are introduced. Subsequent implementation slices (DF-BE-048..051) will wire domain records, pure BigInteger evaluators, HotChocolate Query resolvers, and GraphQL parity tests against this contract."
+  },
+  "inspectedSources": [
+    "packages/debt-free-foundation/src/index.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_CONSOLIDATION_BREAKEVEN_PLAN.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_PAYOFF_STRATEGIES_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_FINANCIAL_HEALTH_CONTRACT.json",
+    "services/debt-free/src/DebtFree.Api/Program.cs",
+    "services/debt-free/src/DebtFree.Api/Query.cs",
+    "services/debt-free/src/DebtFree.Api/LocalOnlyHost.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewQueryValidation.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewPayoffStrategyRead.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewFinancialHealthRead.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewModels.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewPayoffStrategyModels.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewFinancialHealthModels.cs",
+    "services/debt-free/tests/DebtFree.Api.Tests/SchemaBoundaryTests.cs"
+  ],
+  "wireEncoding": {
+    "currency": {
+      "graphqlScalar": "String!",
+      "allowedValues": [
+        "INR"
+      ],
+      "defaultValue": "INR",
+      "notes": "Matches packages/debt-free-foundation OverviewSchema z.literal('INR') and DebtFree.Domain.PreviewContractConstants.DefaultCurrency."
+    },
+    "moneyPaise": {
+      "graphqlScalar": "String",
+      "nullable": true,
+      "inputPattern": "^(0|[1-9][0-9]{0,17})$",
+      "computedOutputPattern": "^(0|[1-9][0-9]{0,19})$",
+      "minDigits": 1,
+      "maxInputDigits": 18,
+      "maxInputValuePaise": "999999999999999999",
+      "numericJsonAllowed": false,
+      "binaryFloatAllowed": false,
+      "arbitraryPrecisionIntegerMath": true,
+      "missingValueRule": "Missing or undefined monetary inputs/outputs MUST serialize as JSON null, never coerced to 0 or \"0\". Explicit \"0\" represents a factual zero amount when the measurement itself is present.",
+      "notes": "All paise inputs validate strictly against ^(0|[1-9][0-9]{0,17})$ via PreviewQueryValidation.ValidatePaise. Computed outputs use System.Numerics.BigInteger exact non-negative integer arithmetic. Binary floating-point types (float, double, decimal JSON numbers) are strictly forbidden."
+    },
+    "basisPoints": {
+      "graphqlScalar": "Int",
+      "nullable": true,
+      "min": 0,
+      "max": 10000,
+      "rounding": "half_up_integer_division",
+      "weightedAprFormula": "(sum(balancePaise_i * annualRateBasisPoints_i) + (totalPrincipalPaise / 2)) / totalPrincipalPaise via System.Numerics.BigInteger",
+      "notes": "100 bps = 1.00%. Proposed APR override accepts integers 0..10000 bps inclusive; out-of-range values fail closed with INVALID_APR_BPS. Current fixture portfolio weighted APR is 2400 bps (24.00%)."
+    },
+    "termMonths": {
+      "graphqlScalar": "Int",
+      "nullable": true,
+      "min": 1,
+      "max": 360,
+      "notes": "Proposed consolidation term horizon in months (1..360 inclusive). Out-of-range values fail closed with INVALID_TERM_MONTHS."
+    },
+    "calendarDate": {
+      "graphqlScalar": "String!",
+      "format": "YYYY-MM-DD",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "yearRange": {
+        "min": 1900,
+        "max": 2100
+      },
+      "defaultReferenceDate": "2026-11-18",
+      "notes": "Reuses PreviewPayoffStrategyRead.ValidateReferenceDate; invalid calendar dates fail closed with INVALID_CALENDAR_DATE."
+    },
+    "strategyIdentifier": {
+      "graphqlScalar": "String!",
+      "allowedValues": [
+        "snowball",
+        "avalanche"
+      ],
+      "defaultValue": "avalanche",
+      "notes": "Reuses PreviewPayoffStrategyRead.ValidateStrategy; unknown values fail closed with INVALID_STRATEGY."
+    },
+    "targetBucketIdentifier": {
+      "graphqlScalar": "String",
+      "nullable": true,
+      "allowedValues": [
+        "fixture-personal-micro",
+        "fixture-credit-card",
+        "fixture-consumer-line"
+      ],
+      "notes": "Optional synthetic fixture bucket selector matching PreviewPayoffStrategyRead.DefaultFixtureDebts IDs. When null, lump-sum is allocated across active synthetic buckets in selected strategy order. Any non-null unknown, blank, or private-prefixed value fails closed with UNKNOWN_TARGET_BUCKET."
+    }
+  },
+  "syntheticFixturePortfolio": {
+    "description": "Reuses immutable PreviewPayoffStrategyRead.DefaultFixtureDebts (initialTotalPrincipalPaise = 14000000, baseMonthlyBudgetPaise = 1000000, maxMonths = 600, monthlyInterest = (balance * aprBps + 60000) / 120000).",
+    "initialTotalPrincipalPaise": "14000000",
+    "baseMonthlyBudgetPaise": "1000000",
+    "currentWeightedAprBps": 2400,
+    "avalancheBaselineMonths": 17,
+    "avalancheBaselineTotalInterestPaise": "2963693",
+    "snowballBaselineMonths": 17,
+    "snowballBaselineTotalInterestPaise": "3356091",
+    "buckets": [
+      {
+        "targetBucketId": "fixture-personal-micro",
+        "label": "Simulated Micro Loan (Fixture)",
+        "balancePaise": "3000000",
+        "minimumDuePaise": "200000",
+        "annualRateBasisPoints": 1000
+      },
+      {
+        "targetBucketId": "fixture-credit-card",
+        "label": "Simulated Credit Card Balance (Fixture)",
+        "balancePaise": "5000000",
+        "minimumDuePaise": "300000",
+        "annualRateBasisPoints": 4200
+      },
+      {
+        "targetBucketId": "fixture-consumer-line",
+        "label": "Simulated Consumer Line (Fixture)",
+        "balancePaise": "6000000",
+        "minimumDuePaise": "500000",
+        "annualRateBasisPoints": 1600
+      }
+    ],
+    "lumpSumMathRules": {
+      "targetedAllocation": "When targetBucketId is provided, apply min(targetBucket.balancePaise, lumpSumPaise) directly to that synthetic bucket before month 1 simulation; any remainder beyond the targeted bucket balance is reported in excessUnappliedPaise rather than silently redirected.",
+      "strategyAllocation": "When targetBucketId is null, allocate lumpSumPaise sequentially across synthetic buckets ordered by selected strategy (avalanche: descending annualRateBasisPoints, ascending balancePaise, ordinal id; snowball: ascending balancePaise, descending annualRateBasisPoints, ordinal id); any remainder beyond total portfolio principal is reported in excessUnappliedPaise.",
+      "budgetPreservation": "Baseline monthly budget sum(initialMinimumDuePaise) = 1000000 paise stays constant in simulation; settled buckets roll freed minimums to remaining active buckets.",
+      "impactDeltas": "monthsSaved = max(0, baselineMonthsRemaining - revisedMonthsRemaining); interestSavedPaise = max(0, baselineTotalInterestPaise - revisedTotalInterestPaise)."
+    },
+    "consolidationMathRules": {
+      "baselineReference": "Compares consolidated facility against avalanche baseline over DefaultFixtureDebts (17 months, currentWeightedAprBps = 2400, currentTotalInterestPaise = 2963693).",
+      "proposedInstallmentFormula": "Exact BigInteger binary search for the smallest integer monthly installment I >= 1 such that starting principal P amortizes to 0 within proposedTermMonths under monthly integer interest (balance * proposedAprBps + 60000) / 120000.",
+      "proposedTotalCostFormula": "proposedTotalCostPaise = proposedTotalInterestPaise + processingFeePaise.",
+      "netDeltaFormula": "If currentTotalInterestPaise > proposedTotalCostPaise: netOutcome = \"net_savings\", netSavingsPaise = currentTotalInterestPaise - proposedTotalCostPaise, netCostPaise = \"0\", netSavingsOrCostPaise = netSavingsPaise. If proposedTotalCostPaise > currentTotalInterestPaise: netOutcome = \"net_cost\", netSavingsPaise = \"0\", netCostPaise = proposedTotalCostPaise - currentTotalInterestPaise, netSavingsOrCostPaise = netCostPaise. If equal: netOutcome = \"break_even\", netSavingsPaise = \"0\", netCostPaise = \"0\", netSavingsOrCostPaise = \"0\".",
+      "favorableAndBreakevenRule": "isHigherAprWarning = (proposedAprBps > currentWeightedAprBps). isFavorable = (netOutcome == \"net_savings\" && !isHigherAprWarning). When isFavorable is true, breakevenMonths is the first 1-based month m in 1..max(currentBaselineMonths, proposedTermMonths) where cumulative baseline interest through month m minus cumulative proposed interest through month m >= processingFeePaise (1 when processingFeePaise == \"0\"). When isFavorable is false or unavailable, breakevenMonths MUST be null."
+    }
+  },
+  "zeroVsMissingRules": {
+    "principle": "Zero (\"0\") is a factual measurement; null indicates missing or unavailable data. Missing inputs MUST stay unavailable and NEVER coerce to 0.",
+    "lumpSumZeroRule": "When lumpSumPaise == \"0\", appliedLumpSumPaise = \"0\", excessUnappliedPaise = \"0\", revisedMonthsRemaining = baselineMonthsRemaining, revisedTotalInterestPaise = baselineTotalInterestPaise, monthsSaved = 0, interestSavedPaise = \"0\", isAvailable = true, provenanceStatus = \"synthetic_preview\".",
+    "lumpSumMissingInputRule": "When scenario == \"missing_inputs\" and lumpSumPaise is null, all baseline/revised/savings numeric and paise outputs are null, isAvailable = false, unavailableReason = \"missing_inputs\", provenanceStatus = \"unavailable\".",
+    "consolidationZeroFeeRule": "When processingFeePaise == \"0\" with valid proposedAprBps and proposedTermMonths, processingFeePaise is preserved as \"0\", proposedTotalCostPaise = proposedTotalInterestPaise, isAvailable = true, provenanceStatus = \"synthetic_preview\".",
+    "consolidationMissingInputRule": "When any of proposedAprBps, proposedTermMonths, or processingFeePaise remains null after applying scenario seeds and overrides, all derived outputs and breakevenMonths are null, netOutcome = \"unavailable\", isFavorable = false, isHigherAprWarning = false, isAvailable = false, unavailableReason = \"missing_inputs\", provenanceStatus = \"unavailable\"."
+  },
+  "queries": {
+    "previewLumpSumImpact": {
+      "description": "Read-only synthetic lump-sum principal impact simulation computing exact BigInteger monthsSaved, interestSavedPaise, and revisedMonthsRemaining against the immutable synthetic fixture portfolio.",
+      "graphqlField": "previewLumpSumImpact",
+      "graphqlSignature": "previewLumpSumImpact(scenario: String = \"sample_targeted\", lumpSumPaise: String = null, targetBucketId: String = null, strategy: String = \"avalanche\", referenceDate: String = \"2026-11-18\"): PreviewLumpSumImpactResult!",
+      "returnType": "PreviewLumpSumImpactResult!",
+      "arguments": {
+        "scenario": {
+          "type": "String",
+          "nullable": true,
+          "default": "sample_targeted",
+          "allowedValues": [
+            "sample_targeted",
+            "sample_portfolio",
+            "zero_lump_sum",
+            "missing_inputs"
+          ],
+          "description": "Deterministic synthetic scenario seed. Unknown values fail closed with INVALID_SCENARIO."
+        },
+        "lumpSumPaise": {
+          "type": "String",
+          "nullable": true,
+          "default": null,
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "description": "Optional non-negative integer paise lump-sum override. Null uses the selected scenario seed."
+        },
+        "targetBucketId": {
+          "type": "String",
+          "nullable": true,
+          "default": null,
+          "allowedValues": [
+            "fixture-personal-micro",
+            "fixture-credit-card",
+            "fixture-consumer-line"
+          ],
+          "description": "Optional synthetic bucket ID override. Null uses the scenario seed (or strategy ordering when seed targetBucketId is null). Unknown/private values fail closed with UNKNOWN_TARGET_BUCKET."
+        },
+        "strategy": {
+          "type": "String",
+          "nullable": true,
+          "default": "avalanche",
+          "allowedValues": [
+            "snowball",
+            "avalanche"
+          ],
+          "description": "Ordering strategy for baseline simulation and un-targeted lump-sum rollover. Unknown values fail closed with INVALID_STRATEGY."
+        },
+        "referenceDate": {
+          "type": "String",
+          "nullable": true,
+          "default": "2026-11-18",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Safe calendar date in YYYY-MM-DD (year 1900..2100). Invalid dates fail closed with INVALID_CALENDAR_DATE."
+        }
+      },
+      "scenarioSeeds": {
+        "sample_targeted": {
+          "lumpSumPaise": "2500000",
+          "targetBucketId": "fixture-credit-card"
+        },
+        "sample_portfolio": {
+          "lumpSumPaise": "4000000",
+          "targetBucketId": null
+        },
+        "zero_lump_sum": {
+          "lumpSumPaise": "0",
+          "targetBucketId": null
+        },
+        "missing_inputs": {
+          "lumpSumPaise": null,
+          "targetBucketId": null
+        }
+      },
+      "resultFields": {
+        "currency": "String!",
+        "scenario": "String!",
+        "strategy": "String!",
+        "targetBucketId": "String",
+        "lumpSumPaise": "String",
+        "appliedLumpSumPaise": "String",
+        "excessUnappliedPaise": "String",
+        "referenceDate": "String!",
+        "baselineMonthsRemaining": "Int",
+        "baselineTotalInterestPaise": "String",
+        "revisedMonthsRemaining": "Int",
+        "revisedTotalInterestPaise": "String",
+        "monthsSaved": "Int",
+        "interestSavedPaise": "String",
+        "isAvailable": "Boolean!",
+        "unavailableReason": "String",
+        "isSynthetic": "Boolean!",
+        "isVerifiedSource": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "provenanceStatus": "String!",
+        "boundaryNotice": "String!",
+        "recommendationNotice": "String!"
+      }
+    },
+    "previewConsolidationBreakeven": {
+      "description": "Read-only synthetic consolidation breakeven preview comparing current weighted APR and baseline interest against proposed consolidation APR, term, and processing fee with explicit non-advice boundaries.",
+      "graphqlField": "previewConsolidationBreakeven",
+      "graphqlSignature": "previewConsolidationBreakeven(scenario: String = \"sample_favorable\", proposedAprBps: Int = null, proposedTermMonths: Int = null, processingFeePaise: String = null): PreviewConsolidationBreakevenResult!",
+      "returnType": "PreviewConsolidationBreakevenResult!",
+      "arguments": {
+        "scenario": {
+          "type": "String",
+          "nullable": true,
+          "default": "sample_favorable",
+          "allowedValues": [
+            "sample_favorable",
+            "sample_unfavorable_apr",
+            "sample_fee_heavy",
+            "zero_fee",
+            "missing_inputs"
+          ],
+          "description": "Deterministic synthetic scenario seed. Unknown values fail closed with INVALID_SCENARIO."
+        },
+        "proposedAprBps": {
+          "type": "Int",
+          "nullable": true,
+          "default": null,
+          "min": 0,
+          "max": 10000,
+          "description": "Optional proposed annual percentage rate in integer basis points (0..10000). Out-of-range fails closed with INVALID_APR_BPS."
+        },
+        "proposedTermMonths": {
+          "type": "Int",
+          "nullable": true,
+          "default": null,
+          "min": 1,
+          "max": 360,
+          "description": "Optional proposed term in months (1..360). Out-of-range fails closed with INVALID_TERM_MONTHS."
+        },
+        "processingFeePaise": {
+          "type": "String",
+          "nullable": true,
+          "default": null,
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "description": "Optional non-negative integer paise processing fee override. Null uses the selected scenario seed."
+        }
+      },
+      "scenarioSeeds": {
+        "sample_favorable": {
+          "proposedAprBps": 1400,
+          "proposedTermMonths": 18,
+          "processingFeePaise": "250000"
+        },
+        "sample_unfavorable_apr": {
+          "proposedAprBps": 2800,
+          "proposedTermMonths": 18,
+          "processingFeePaise": "250000"
+        },
+        "sample_fee_heavy": {
+          "proposedAprBps": 1400,
+          "proposedTermMonths": 18,
+          "processingFeePaise": "1800000"
+        },
+        "zero_fee": {
+          "proposedAprBps": 1400,
+          "proposedTermMonths": 18,
+          "processingFeePaise": "0"
+        },
+        "missing_inputs": {
+          "proposedAprBps": null,
+          "proposedTermMonths": null,
+          "processingFeePaise": null
+        }
+      },
+      "allowedNetOutcomes": [
+        "unavailable",
+        "net_savings",
+        "net_cost",
+        "break_even"
+      ],
+      "resultFields": {
+        "currency": "String!",
+        "scenario": "String!",
+        "totalPrincipalPaise": "String",
+        "currentWeightedAprBps": "Int",
+        "currentBaselineMonths": "Int",
+        "currentTotalInterestPaise": "String",
+        "proposedAprBps": "Int",
+        "proposedTermMonths": "Int",
+        "processingFeePaise": "String",
+        "proposedMonthlyInstallmentPaise": "String",
+        "proposedTotalInterestPaise": "String",
+        "proposedTotalCostPaise": "String",
+        "netSavingsOrCostPaise": "String",
+        "netSavingsPaise": "String",
+        "netCostPaise": "String",
+        "netOutcome": "String!",
+        "breakevenMonths": "Int",
+        "isFavorable": "Boolean!",
+        "isHigherAprWarning": "Boolean!",
+        "isAvailable": "Boolean!",
+        "unavailableReason": "String",
+        "isSynthetic": "Boolean!",
+        "isVerifiedSource": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "provenanceStatus": "String!",
+        "boundaryNotice": "String!",
+        "recommendationNotice": "String!",
+        "nonAdviceNotice": "String!"
+      }
+    }
+  },
+  "validationErrorCodes": [
+    {
+      "code": "INVALID_SCENARIO",
+      "field": "scenario",
+      "message": "Scenario is not a supported preview scenario."
+    },
+    {
+      "code": "INVALID_STRATEGY",
+      "field": "strategy",
+      "message": "Strategy must be one of: snowball, avalanche."
+    },
+    {
+      "code": "INVALID_PAISE_AMOUNT",
+      "field": "lumpSumPaise | processingFeePaise",
+      "message": "Monetary value must be a non-negative integer paise string up to 18 digits without leading zeros."
+    },
+    {
+      "code": "UNKNOWN_TARGET_BUCKET",
+      "field": "targetBucketId",
+      "message": "Target bucket identifier does not match a known synthetic preview fixture bucket."
+    },
+    {
+      "code": "INVALID_CALENDAR_DATE",
+      "field": "referenceDate",
+      "message": "Reference date must be a valid calendar date in YYYY-MM-DD format (year 1900..2100)."
+    },
+    {
+      "code": "INVALID_APR_BPS",
+      "field": "proposedAprBps",
+      "message": "Proposed APR in basis points must be an integer between 0 and 10000."
+    },
+    {
+      "code": "INVALID_TERM_MONTHS",
+      "field": "proposedTermMonths",
+      "message": "Proposed term in months must be an integer between 1 and 360."
+    }
+  ],
+  "graphqlSchemaDefinition": {
+    "types": [
+      "type PreviewLumpSumImpactResult {\n  currency: String!\n  scenario: String!\n  strategy: String!\n  targetBucketId: String\n  lumpSumPaise: String\n  appliedLumpSumPaise: String\n  excessUnappliedPaise: String\n  referenceDate: String!\n  baselineMonthsRemaining: Int\n  baselineTotalInterestPaise: String\n  revisedMonthsRemaining: Int\n  revisedTotalInterestPaise: String\n  monthsSaved: Int\n  interestSavedPaise: String\n  isAvailable: Boolean!\n  unavailableReason: String\n  isSynthetic: Boolean!\n  isVerifiedSource: Boolean!\n  isReadOnlyPreview: Boolean!\n  provenanceStatus: String!\n  boundaryNotice: String!\n  recommendationNotice: String!\n}",
+      "type PreviewConsolidationBreakevenResult {\n  currency: String!\n  scenario: String!\n  totalPrincipalPaise: String\n  currentWeightedAprBps: Int\n  currentBaselineMonths: Int\n  currentTotalInterestPaise: String\n  proposedAprBps: Int\n  proposedTermMonths: Int\n  processingFeePaise: String\n  proposedMonthlyInstallmentPaise: String\n  proposedTotalInterestPaise: String\n  proposedTotalCostPaise: String\n  netSavingsOrCostPaise: String\n  netSavingsPaise: String\n  netCostPaise: String\n  netOutcome: String!\n  breakevenMonths: Int\n  isFavorable: Boolean!\n  isHigherAprWarning: Boolean!\n  isAvailable: Boolean!\n  unavailableReason: String\n  isSynthetic: Boolean!\n  isVerifiedSource: Boolean!\n  isReadOnlyPreview: Boolean!\n  provenanceStatus: String!\n  boundaryNotice: String!\n  recommendationNotice: String!\n  nonAdviceNotice: String!\n}"
+    ],
+    "queryExtension": "extend type Query {\n  previewLumpSumImpact(scenario: String = \"sample_targeted\", lumpSumPaise: String = null, targetBucketId: String = null, strategy: String = \"avalanche\", referenceDate: String = \"2026-11-18\"): PreviewLumpSumImpactResult!\n  previewConsolidationBreakeven(scenario: String = \"sample_favorable\", proposedAprBps: Int = null, proposedTermMonths: Int = null, processingFeePaise: String = null): PreviewConsolidationBreakevenResult!\n}",
+    "schemaBoundaryNote": "Every new GraphQL query, return type, field, and argument name (previewLumpSumImpact, PreviewLumpSumImpactResult, previewConsolidationBreakeven, PreviewConsolidationBreakevenResult, lumpSumPaise, targetBucketId, appliedLumpSumPaise, excessUnappliedPaise, baselineMonthsRemaining, revisedMonthsRemaining, monthsSaved, interestSavedPaise, totalPrincipalPaise, currentWeightedAprBps, currentBaselineMonths, currentTotalInterestPaise, proposedAprBps, proposedTermMonths, processingFeePaise, proposedMonthlyInstallmentPaise, proposedTotalInterestPaise, proposedTotalCostPaise, netSavingsOrCostPaise, netSavingsPaise, netCostPaise, netOutcome, breakevenMonths, isFavorable, isHigherAprWarning, nonAdviceNotice) avoids every substring in SchemaBoundaryTests.ForbiddenSurfaceTokens without needing ApprovedQueryFields bypasses."
+  },
+  "queryExamples": [
+    {
+      "name": "previewLumpSumImpactTargetedQuery",
+      "query": "query GetPreviewLumpSumImpact {\n  previewLumpSumImpact(scenario: \"sample_targeted\") {\n    currency\n    scenario\n    strategy\n    targetBucketId\n    lumpSumPaise\n    appliedLumpSumPaise\n    excessUnappliedPaise\n    referenceDate\n    baselineMonthsRemaining\n    baselineTotalInterestPaise\n    revisedMonthsRemaining\n    revisedTotalInterestPaise\n    monthsSaved\n    interestSavedPaise\n    isAvailable\n    unavailableReason\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n    boundaryNotice\n    recommendationNotice\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewLumpSumImpact": {
+            "currency": "INR",
+            "scenario": "sample_targeted",
+            "strategy": "avalanche",
+            "targetBucketId": "fixture-credit-card",
+            "lumpSumPaise": "2500000",
+            "appliedLumpSumPaise": "2500000",
+            "excessUnappliedPaise": "0",
+            "referenceDate": "2026-11-18",
+            "baselineMonthsRemaining": 17,
+            "baselineTotalInterestPaise": "2963693",
+            "revisedMonthsRemaining": 13,
+            "revisedTotalInterestPaise": "1284403",
+            "monthsSaved": 4,
+            "interestSavedPaise": "1679290",
+            "isAvailable": true,
+            "unavailableReason": null,
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "synthetic_preview",
+            "boundaryNotice": "Synthetic consolidation preview · Strictly illustrative local calculation · Not bank-verified and no financial advice or creditworthiness judgment is implied",
+            "recommendationNotice": "Illustrative synthetic impact calculation only. No debt elimination promise, repayment advice, or lender endorsement is implied."
+          }
+        }
+      }
+    },
+    {
+      "name": "previewLumpSumImpactMissingInputsQuery",
+      "query": "query GetPreviewLumpSumImpactUnavailable {\n  previewLumpSumImpact(scenario: \"missing_inputs\") {\n    currency\n    scenario\n    lumpSumPaise\n    appliedLumpSumPaise\n    baselineMonthsRemaining\n    revisedMonthsRemaining\n    monthsSaved\n    interestSavedPaise\n    isAvailable\n    unavailableReason\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewLumpSumImpact": {
+            "currency": "INR",
+            "scenario": "missing_inputs",
+            "lumpSumPaise": null,
+            "appliedLumpSumPaise": null,
+            "baselineMonthsRemaining": null,
+            "revisedMonthsRemaining": null,
+            "monthsSaved": null,
+            "interestSavedPaise": null,
+            "isAvailable": false,
+            "unavailableReason": "missing_inputs",
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "unavailable"
+          }
+        }
+      }
+    },
+    {
+      "name": "previewConsolidationBreakevenFavorableQuery",
+      "query": "query GetPreviewConsolidationBreakeven {\n  previewConsolidationBreakeven(scenario: \"sample_favorable\") {\n    currency\n    scenario\n    totalPrincipalPaise\n    currentWeightedAprBps\n    currentBaselineMonths\n    currentTotalInterestPaise\n    proposedAprBps\n    proposedTermMonths\n    processingFeePaise\n    proposedMonthlyInstallmentPaise\n    proposedTotalInterestPaise\n    proposedTotalCostPaise\n    netSavingsOrCostPaise\n    netSavingsPaise\n    netCostPaise\n    netOutcome\n    breakevenMonths\n    isFavorable\n    isHigherAprWarning\n    isAvailable\n    unavailableReason\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n    boundaryNotice\n    recommendationNotice\n    nonAdviceNotice\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewConsolidationBreakeven": {
+            "currency": "INR",
+            "scenario": "sample_favorable",
+            "totalPrincipalPaise": "14000000",
+            "currentWeightedAprBps": 2400,
+            "currentBaselineMonths": 17,
+            "currentTotalInterestPaise": "2963693",
+            "proposedAprBps": 1400,
+            "proposedTermMonths": 18,
+            "processingFeePaise": "250000",
+            "proposedMonthlyInstallmentPaise": "866813",
+            "proposedTotalInterestPaise": "1602620",
+            "proposedTotalCostPaise": "1852620",
+            "netSavingsOrCostPaise": "1111073",
+            "netSavingsPaise": "1111073",
+            "netCostPaise": "0",
+            "netOutcome": "net_savings",
+            "breakevenMonths": 3,
+            "isFavorable": true,
+            "isHigherAprWarning": false,
+            "isAvailable": true,
+            "unavailableReason": null,
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "synthetic_preview",
+            "boundaryNotice": "Synthetic consolidation preview · Strictly illustrative local calculation · Not bank-verified and no financial advice or creditworthiness judgment is implied",
+            "recommendationNotice": "Illustrative synthetic breakeven comparison only. No debt elimination promise, loan offer, or personalized financial advice is implied.",
+            "nonAdviceNotice": "Informational calculation only. Zero lender endorsement, credit approval, or financial advice is provided."
+          }
+        }
+      }
+    },
+    {
+      "name": "previewConsolidationBreakevenUnfavorableAprQuery",
+      "query": "query GetPreviewConsolidationBreakevenUnfavorable {\n  previewConsolidationBreakeven(scenario: \"sample_unfavorable_apr\") {\n    currency\n    scenario\n    currentWeightedAprBps\n    proposedAprBps\n    proposedTermMonths\n    processingFeePaise\n    proposedMonthlyInstallmentPaise\n    proposedTotalInterestPaise\n    proposedTotalCostPaise\n    netSavingsOrCostPaise\n    netSavingsPaise\n    netCostPaise\n    netOutcome\n    breakevenMonths\n    isFavorable\n    isHigherAprWarning\n    isAvailable\n    unavailableReason\n    provenanceStatus\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewConsolidationBreakeven": {
+            "currency": "INR",
+            "scenario": "sample_unfavorable_apr",
+            "currentWeightedAprBps": 2400,
+            "proposedAprBps": 2800,
+            "proposedTermMonths": 18,
+            "processingFeePaise": "250000",
+            "proposedMonthlyInstallmentPaise": "961420",
+            "proposedTotalInterestPaise": "3305560",
+            "proposedTotalCostPaise": "3555560",
+            "netSavingsOrCostPaise": "591867",
+            "netSavingsPaise": "0",
+            "netCostPaise": "591867",
+            "netOutcome": "net_cost",
+            "breakevenMonths": null,
+            "isFavorable": false,
+            "isHigherAprWarning": true,
+            "isAvailable": true,
+            "unavailableReason": null,
+            "provenanceStatus": "synthetic_preview"
+          }
+        }
+      }
+    }
+  ],
+  "syntheticProvenanceAndSecurityInvariants": {
+    "immutableSyntheticProvenance": {
+      "isSynthetic": true,
+      "isVerifiedSource": false,
+      "verificationStatus": "Not bank-verified",
+      "allowedProvenanceStatuses": [
+        "synthetic_preview",
+        "unavailable"
+      ],
+      "isReadOnlyPreview": true,
+      "notes": "All lump-sum impact and consolidation breakeven previews operate exclusively on immutable in-memory synthetic fixtures or caller-supplied synthetic preview parameters. No real customer loans, cards, bank accounts, or external providers are modeled."
+    },
+    "zeroSessionTokenIssuance": {
+      "enforced": true,
+      "session": null,
+      "token": null,
+      "allowBearerTokens": false,
+      "allowSessionCookies": false,
+      "allowJwtTokens": false,
+      "notes": "Server never issues or recognizes session tokens, bearer authorization headers, or session cookies in preview mode."
+    },
+    "zeroMutationTokens": {
+      "enforced": true,
+      "mutationsAllowed": false,
+      "subscriptionsAllowed": false,
+      "allowWriteTokens": false,
+      "csrfSessionElevation": false,
+      "notes": "Local GraphQL schema contains zero MutationType or SubscriptionType definitions. All mutation operations and state write tokens fail closed."
+    },
+    "forbiddenBankBrands": [
+      "hdfc",
+      "sbi",
+      "state bank of india",
+      "icici",
+      "axis bank",
+      "kotak",
+      "punjab national bank",
+      "bank of baroda",
+      "citibank",
+      "citi",
+      "chase",
+      "barclays",
+      "hsbc",
+      "wells fargo"
+    ],
+    "forbiddenCredentialTokens": [
+      "jwt_token",
+      "access_token",
+      "bearer ",
+      "password",
+      "secret_key"
+    ],
+    "forbiddenClaims": [
+      "No real bank brand names, lender names, or institutional endorsement",
+      "No bank-verified claim on synthetic balances, APRs, or breakeven outputs",
+      "No coercion of missing/null inputs or unfavorable breakeven months to 0",
+      "No promise of debt elimination, loan approval, creditworthiness eligibility, or legal relief",
+      "No personalized financial advice or lender recommendation",
+      "No floating-point or binary-float JSON serialization of paise amounts or basis-point ratios"
+    ],
+    "preservedDeliveryGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "noHumanGateWaiver": true,
+    "gateNotes": "Local synthetic preview lump-sum and consolidation breakeven read contracts do not approve or waive G0-G5 human architecture, security, legal, source-rights, provider, financial, and release gates."
+  },
+  "knownGaps": [
+    "No C# domain records, application ports, infrastructure fixtures, or GraphQL query resolvers are introduced in this slice (DF-BE-047).",
+    "previewLumpSumImpact and previewConsolidationBreakeven GraphQL fields are not yet registered in services/debt-free/src/DebtFree.Api/Query.cs; DF-BE-048..051 will implement and verify them against this contract.",
+    "G0-G5 delivery gates remain Pending and unchanged; no live financial data, provider feeds, persistence, or token issuance is active."
+  ]
+}

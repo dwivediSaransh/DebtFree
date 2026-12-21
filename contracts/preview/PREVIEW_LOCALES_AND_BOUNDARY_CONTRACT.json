@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "contractId": "debt-free-preview-locales-and-boundary-contract-v1",
+  "story": "DF-BE-032",
+  "title": "Multilingual preview locale and boundary disclosure read contracts for local GraphQL",
+  "authorizationRef": "Owner authorization 22 November 2026 queue planning",
+  "predecessor": "DF-BE-031",
+  "upstreamContracts": [
+    "apps/debt-free-mobile/src/preview-locale.ts",
+    "apps/debt-free-mobile/src/signed-out-account.ts",
+    "apps/debt-free/src/app/public-config.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_ACCOUNT_AND_CONSENT_CONTRACT.json"
+  ],
+  "executionBoundary": {
+    "mode": "local_synthetic_read_only_loopback",
+    "endpointPath": "/graphql",
+    "loopbackOnly": true,
+    "defaultBindAddress": "http://127.0.0.1:5089",
+    "maxRequestBodyBytes": 16384,
+    "mutationsAllowed": false,
+    "subscriptionsAllowed": false,
+    "liveAuthActive": false,
+    "persistenceActive": false,
+    "externalProvidersActive": false,
+    "humanGatesApproved": false,
+    "pendingHumanGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "noRuntimeCSharpChanges": true,
+    "sliceNote": "This slice is a language-neutral JSON specification only. No C# runtime changes are introduced. Future implementation slice will wire GraphQL resolvers, domain records, application ports, and infrastructure fixtures against this contract."
+  },
+  "inspectedSources": [
+    "apps/debt-free-mobile/src/preview-locale.ts",
+    "apps/debt-free-mobile/src/signed-out-account.ts",
+    "apps/debt-free/src/app/public-config.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_ACCOUNT_AND_CONSENT_CONTRACT.json",
+    "services/debt-free/src/DebtFree.Api/Query.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewAccountConsentModels.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewAccountConsentRead.cs"
+  ],
+  "previewSupportedLocales": {
+    "description": "Read-only declaration of the three supported preview locales for the Maharashtra-pilot synthetic preview scope. No locale is live-shipped, persisted, or server-validated without human gate approval.",
+    "graphqlField": "previewSupportedLocales",
+    "returnType": "PreviewSupportedLocales!",
+    "supportedLocales": ["en-IN", "hi-IN", "mr-IN"],
+    "defaultLocale": "en-IN",
+    "reviewStatus": {
+      "en-IN": "canonical-english",
+      "hi-IN": "draft-pending-human-linguistic-and-legal-review",
+      "mr-IN": "draft-pending-human-linguistic-and-legal-review"
+    },
+    "localeOptions": [
+      {
+        "id": "en-IN",
+        "label": "English (en-IN)",
+        "nativeLabel": "English (India)",
+        "isDraftTranslation": false,
+        "reviewStatus": "canonical-english",
+        "accessibilityLabel": "Switch preview locale to English (en-IN)"
+      },
+      {
+        "id": "hi-IN",
+        "label": "हिन्दी · Draft (hi-IN)",
+        "nativeLabel": "हिन्दी (मसौदा)",
+        "isDraftTranslation": true,
+        "reviewStatus": "draft-pending-human-linguistic-and-legal-review",
+        "accessibilityLabel": "Switch preview locale to Hindi draft preview (hi-IN)"
+      },
+      {
+        "id": "mr-IN",
+        "label": "मराठी · Draft (mr-IN)",
+        "nativeLabel": "मराठी (मसुदा)",
+        "isDraftTranslation": true,
+        "reviewStatus": "draft-pending-human-linguistic-and-legal-review",
+        "accessibilityLabel": "Switch preview locale to Marathi draft preview (mr-IN)"
+      }
+    ],
+    "localizedBoundaryCopy": {
+      "en-IN": {
+        "locale": "en-IN",
+        "nonRecommendationNotice": "This preview is for local offline evaluation only. No financial recommendation, debt elimination promise, or advisory is implied.",
+        "syntheticPreviewNotice": "All figures, accounts, and debt entries shown are fictional synthetic fixtures. No real financial data, bank accounts, or transactions are displayed.",
+        "draftTranslationDisclaimer": null,
+        "localePilotScopeNotice": "English (en-IN) is the canonical review locale for the Maharashtra pilot synthetic preview scope."
+      },
+      "hi-IN": {
+        "locale": "hi-IN",
+        "nonRecommendationNotice": "यह पूर्वावलोकन केवल स्थानीय ऑफ़लाइन मूल्यांकन के लिए है। कोई वित्तीय सलाह, कर्ज़ समाप्ति का वादा, या सलाहकारी संकेत नहीं है।",
+        "syntheticPreviewNotice": "दिखाई गई सभी संख्याएँ, खाते और ऋण प्रविष्टियाँ काल्पनिक सिंथेटिक फ़िक्स्चर हैं। कोई वास्तविक वित्तीय डेटा, बैंक खाते या लेनदेन प्रदर्शित नहीं किए गए हैं।",
+        "draftTranslationDisclaimer": "यह अनुवाद मसौदा है और मानव भाषाई एवं कानूनी समीक्षा की प्रतीक्षा में है। लाइव उत्पाद रिलीज़ के लिए अनुमोदित नहीं।",
+        "localePilotScopeNotice": "हिन्दी (hi-IN) मसौदा पूर्वावलोकन — महाराष्ट्र पायलट सिंथेटिक पूर्वावलोकन के लिए समीक्षाधीन।"
+      },
+      "mr-IN": {
+        "locale": "mr-IN",
+        "nonRecommendationNotice": "हे पूर्वावलोकन केवळ स्थानिक ऑफलाइन मूल्यांकनासाठी आहे. कोणताही आर्थिक सल्ला, कर्ज निर्मूलनाचे आश्वासन किंवा सल्लागार सूचना नाही.",
+        "syntheticPreviewNotice": "दाखवलेले सर्व आकडे, खाती आणि कर्ज नोंदी काल्पनिक सिंथेटिक फिक्स्चर आहेत. कोणताही वास्तविक आर्थिक डेटा, बँक खाती किंवा व्यवहार दाखवले जात नाहीत.",
+        "draftTranslationDisclaimer": "हे भाषांतर मसुदा आहे आणि मानवी भाषिक व कायदेशीर पुनरावलोकनाच्या प्रतीक्षेत आहे. थेट उत्पादन प्रकाशनासाठी मंजूर नाही.",
+        "localePilotScopeNotice": "मराठी (mr-IN) मसुदा पूर्वावलोकन — महाराष्ट्र पायलट सिंथेटिक पूर्वावलोकनासाठी पुनरावलोकनाधीन."
+      }
+    },
+    "parity": {
+      "mobileSource": "apps/debt-free-mobile/src/preview-locale.ts",
+      "mobileExports": [
+        "SUPPORTED_PREVIEW_LOCALES",
+        "APP_DEFAULT_LOCALE_PREFERENCES",
+        "DEFAULT_PREVIEW_DISPLAY_PREFERENCES",
+        "PREVIEW_LOCALE_OPTIONS",
+        "PREVIEW_LOCALE_REVIEW_STATUS"
+      ],
+      "alignment": "supportedLocales, defaultLocale, isDraftTranslation and reviewStatus are derived directly from SUPPORTED_PREVIEW_LOCALES and PREVIEW_LOCALE_OPTIONS in the mobile source. No new locale is introduced."
+    },
+    "graphqlSchemaDefinition": {
+      "types": [
+        "type PreviewSupportedLocales {\n  supportedLocales: [String!]!\n  defaultLocale: String!\n  localeOptions: [PreviewLocaleOption!]!\n  localizedBoundaryCopy: [LocalizedBoundaryCopy!]!\n}",
+        "type PreviewLocaleOption {\n  id: String!\n  label: String!\n  nativeLabel: String!\n  isDraftTranslation: Boolean!\n  reviewStatus: String!\n  accessibilityLabel: String!\n}",
+        "type LocalizedBoundaryCopy {\n  locale: String!\n  nonRecommendationNotice: String!\n  syntheticPreviewNotice: String!\n  draftTranslationDisclaimer: String\n  localePilotScopeNotice: String!\n}"
+      ],
+      "queryExtension": "extend type Query {\n  previewSupportedLocales: PreviewSupportedLocales!\n}"
+    },
+    "queryExample": {
+      "name": "previewSupportedLocalesQuery",
+      "query": "query GetPreviewSupportedLocales {\n  previewSupportedLocales {\n    supportedLocales\n    defaultLocale\n    localeOptions {\n      id\n      label\n      nativeLabel\n      isDraftTranslation\n      reviewStatus\n      accessibilityLabel\n    }\n    localizedBoundaryCopy {\n      locale\n      nonRecommendationNotice\n      syntheticPreviewNotice\n      draftTranslationDisclaimer\n      localePilotScopeNotice\n    }\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewSupportedLocales": {
+            "supportedLocales": ["en-IN", "hi-IN", "mr-IN"],
+            "defaultLocale": "en-IN",
+            "localeOptions": [
+              {
+                "id": "en-IN",
+                "label": "English (en-IN)",
+                "nativeLabel": "English (India)",
+                "isDraftTranslation": false,
+                "reviewStatus": "canonical-english",
+                "accessibilityLabel": "Switch preview locale to English (en-IN)"
+              },
+              {
+                "id": "hi-IN",
+                "label": "हिन्दी · Draft (hi-IN)",
+                "nativeLabel": "हिन्दी (मसौदा)",
+                "isDraftTranslation": true,
+                "reviewStatus": "draft-pending-human-linguistic-and-legal-review",
+                "accessibilityLabel": "Switch preview locale to Hindi draft preview (hi-IN)"
+              },
+              {
+                "id": "mr-IN",
+                "label": "मराठी · Draft (mr-IN)",
+                "nativeLabel": "मराठी (मसुदा)",
+                "isDraftTranslation": true,
+                "reviewStatus": "draft-pending-human-linguistic-and-legal-review",
+                "accessibilityLabel": "Switch preview locale to Marathi draft preview (mr-IN)"
+              }
+            ],
+            "localizedBoundaryCopy": [
+              {
+                "locale": "en-IN",
+                "nonRecommendationNotice": "This preview is for local offline evaluation only. No financial recommendation, debt elimination promise, or advisory is implied.",
+                "syntheticPreviewNotice": "All figures, accounts, and debt entries shown are fictional synthetic fixtures. No real financial data, bank accounts, or transactions are displayed.",
+                "draftTranslationDisclaimer": null,
+                "localePilotScopeNotice": "English (en-IN) is the canonical review locale for the Maharashtra pilot synthetic preview scope."
+              },
+              {
+                "locale": "hi-IN",
+                "nonRecommendationNotice": "यह पूर्वावलोकन केवल स्थानीय ऑफ़लाइन मूल्यांकन के लिए है। कोई वित्तीय सलाह, कर्ज़ समाप्ति का वादा, या सलाहकारी संकेत नहीं है।",
+                "syntheticPreviewNotice": "दिखाई गई सभी संख्याएँ, खाते और ऋण प्रविष्टियाँ काल्पनिक सिंथेटिक फ़िक्स्चर हैं। कोई वास्तविक वित्तीय डेटा, बैंक खाते या लेनदेन प्रदर्शित नहीं किए गए हैं।",
+                "draftTranslationDisclaimer": "यह अनुवाद मसौदा है और मानव भाषाई एवं कानूनी समीक्षा की प्रतीक्षा में है। लाइव उत्पाद रिलीज़ के लिए अनुमोदित नहीं।",
+                "localePilotScopeNotice": "हिन्दी (hi-IN) मसौदा पूर्वावलोकन — महाराष्ट्र पायलट सिंथेटिक पूर्वावलोकन के लिए समीक्षाधीन।"
+              },
+              {
+                "locale": "mr-IN",
+                "nonRecommendationNotice": "हे पूर्वावलोकन केवळ स्थानिक ऑफलाइन मूल्यांकनासाठी आहे. कोणताही आर्थिक सल्ला, कर्ज निर्मूलनाचे आश्वासन किंवा सल्लागार सूचना नाही.",
+                "syntheticPreviewNotice": "दाखवलेले सर्व आकडे, खाती आणि कर्ज नोंदी काल्पनिक सिंथेटिक फिक्स्चर आहेत. कोणताही वास्तविक आर्थिक डेटा, बँक खाती किंवा व्यवहार दाखवले जात नाहीत.",
+                "draftTranslationDisclaimer": "हे भाषांतर मसुदा आहे आणि मानवी भाषिक व कायदेशीर पुनरावलोकनाच्या प्रतीक्षेत आहे. थेट उत्पादन प्रकाशनासाठी मंजूर नाही.",
+                "localePilotScopeNotice": "मराठी (mr-IN) मसुदा पूर्वावलोकन — महाराष्ट्र पायलट सिंथेटिक पूर्वावलोकनासाठी पुनरावलोकनाधीन."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "previewSignedOutBoundary": {
+    "description": "Read-only declaration of the signed-out guest boundary state for local preview. Enforces zero persistence, zero session token issuance, and truthful disclosure that all wiring remains pending delivery gates.",
+    "graphqlField": "previewSignedOutBoundary",
+    "returnType": "PreviewSignedOutBoundary!",
+    "guestModeActive": true,
+    "offlineReady": true,
+    "storageKind": "memory_only",
+    "zeroPersistence": true,
+    "resetControlAvailable": true,
+    "parity": {
+      "mobileSource": "apps/debt-free-mobile/src/signed-out-account.ts",
+      "mobileExports": [
+        "SIGNED_OUT_ACCOUNT_CAPABILITIES",
+        "SIGNED_OUT_BOUNDARY_NOTICES",
+        "SESSION_EXPIRY_NOTICES"
+      ],
+      "alignment": "guestModeActive derives from !isAuthenticated; offlineReady from offlineCapable; storageKind from storageKind='memory_only'; zeroPersistence from !persistedGlobally; resetControlAvailable from resetControlAvailable."
+    },
+    "boundaryState": {
+      "isAuthenticated": false,
+      "session": null,
+      "token": null,
+      "canSignIn": false,
+      "authFlowAvailable": false,
+      "serviceWiringPending": true,
+      "pkceReady": false,
+      "osSecureStoreReady": false,
+      "offlineCapable": true,
+      "storageKind": "memory_only",
+      "persistedGlobally": false,
+      "resetControlAvailable": true,
+      "attemptCount": 0,
+      "expiryCount": 0
+    },
+    "boundaryNotices": {
+      "loginUnavailableMessage": "Real login is unavailable. Real service endpoints and device wiring are pending. No session or token was issued.",
+      "authFlowBlockedMessage": "System browser authflow is unavailable: native PKCE login and server endpoints are pending human gates.",
+      "storageLimitationMessage": "Storage is local memory-only. No tokens or credentials can be stored in native OS secure storage.",
+      "helpWiringNotice": "Real service endpoints and native device wiring (ASP.NET Core OpenIddict backend and system-browser PKCE) are pending delivery gates (G0-G5).",
+      "noCredentialStorageNotice": "Mock credential store has no credentials and cannot issue tokens.",
+      "resetNotice": "Resetting the preview clears only local memory-only state. No server-side data, tokens, or records exist to clear.",
+      "offlineReadyNotice": "Local preview is available offline. No network connection is required for synthetic fixture display."
+    },
+    "graphqlSchemaDefinition": {
+      "types": [
+        "type PreviewSignedOutBoundary {\n  guestModeActive: Boolean!\n  offlineReady: Boolean!\n  storageKind: String!\n  zeroPersistence: Boolean!\n  resetControlAvailable: Boolean!\n  boundaryNotices: SignedOutBoundaryNotices!\n}",
+        "type SignedOutBoundaryNotices {\n  loginUnavailableMessage: String!\n  authFlowBlockedMessage: String!\n  storageLimitationMessage: String!\n  helpWiringNotice: String!\n  noCredentialStorageNotice: String!\n  resetNotice: String!\n  offlineReadyNotice: String!\n}"
+      ],
+      "queryExtension": "extend type Query {\n  previewSignedOutBoundary: PreviewSignedOutBoundary!\n}"
+    },
+    "queryExample": {
+      "name": "previewSignedOutBoundaryQuery",
+      "query": "query GetPreviewSignedOutBoundary {\n  previewSignedOutBoundary {\n    guestModeActive\n    offlineReady\n    storageKind\n    zeroPersistence\n    resetControlAvailable\n    boundaryNotices {\n      loginUnavailableMessage\n      authFlowBlockedMessage\n      storageLimitationMessage\n      helpWiringNotice\n      noCredentialStorageNotice\n      resetNotice\n      offlineReadyNotice\n    }\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewSignedOutBoundary": {
+            "guestModeActive": true,
+            "offlineReady": true,
+            "storageKind": "memory_only",
+            "zeroPersistence": true,
+            "resetControlAvailable": true,
+            "boundaryNotices": {
+              "loginUnavailableMessage": "Real login is unavailable. Real service endpoints and device wiring are pending. No session or token was issued.",
+              "authFlowBlockedMessage": "System browser authflow is unavailable: native PKCE login and server endpoints are pending human gates.",
+              "storageLimitationMessage": "Storage is local memory-only. No tokens or credentials can be stored in native OS secure storage.",
+              "helpWiringNotice": "Real service endpoints and native device wiring (ASP.NET Core OpenIddict backend and system-browser PKCE) are pending delivery gates (G0-G5).",
+              "noCredentialStorageNotice": "Mock credential store has no credentials and cannot issue tokens.",
+              "resetNotice": "Resetting the preview clears only local memory-only state. No server-side data, tokens, or records exist to clear.",
+              "offlineReadyNotice": "Local preview is available offline. No network connection is required for synthetic fixture display."
+            }
+          }
+        }
+      }
+    }
+  },
+  "syntheticProvenanceAndSecurityInvariants": {
+    "immutableSyntheticProvenance": {
+      "isSynthetic": true,
+      "isVerifiedSource": false,
+      "provenanceStatus": "synthetic_preview",
+      "isReadOnlyPreview": true,
+      "notes": "Preview locale and boundary metadata are immutable and synthetic. No real customer locale preferences, accounts, or server-side wiring are modeled."
+    },
+    "zeroSessionTokenIssuance": {
+      "enforced": true,
+      "session": null,
+      "token": null,
+      "allowBearerTokens": false,
+      "allowSessionCookies": false,
+      "allowJwtTokens": false,
+      "notes": "Server never issues or recognizes session tokens, bearer authorization headers, or session cookies in preview mode."
+    },
+    "zeroMutationTokens": {
+      "enforced": true,
+      "mutationsAllowed": false,
+      "subscriptionsAllowed": false,
+      "allowWriteTokens": false,
+      "csrfSessionElevation": false,
+      "notes": "Local GraphQL schema contains zero MutationType or SubscriptionType definitions. All mutation operations and state write tokens fail closed."
+    },
+    "forbiddenBankBrands": [
+      "hdfc", "sbi", "state bank of india", "icici", "axis bank", "kotak",
+      "punjab national bank", "bank of baroda", "citibank", "citi", "chase",
+      "barclays", "hsbc", "wells fargo"
+    ],
+    "forbiddenCredentialTokens": [
+      "jwt_token", "access_token", "bearer ", "password", "secret_key"
+    ],
+    "preservedDeliveryGates": ["G0", "G1", "G2", "G3", "G4", "G5"],
+    "noHumanGateWaiver": true,
+    "gateNotes": "Local synthetic preview locale and boundary read contracts do not approve or waive G0-G5 human architecture, security, legal, source-rights, provider, financial, and release gates."
+  },
+  "clientParityMatrix": {
+    "mobileClient": {
+      "localeSources": [
+        "apps/debt-free-mobile/src/preview-locale.ts"
+      ],
+      "boundarySource": "apps/debt-free-mobile/src/signed-out-account.ts",
+      "localeAlignment": "SUPPORTED_PREVIEW_LOCALES=['en-IN','hi-IN','mr-IN'], APP_DEFAULT_LOCALE_PREFERENCES.locale='en-IN'. All locale options, isDraftTranslation flags and reviewStatus values match PREVIEW_LOCALE_OPTIONS exactly.",
+      "boundaryAlignment": "SIGNED_OUT_ACCOUNT_CAPABILITIES: canSignIn=false, authFlowAvailable=false, storageKind='memory_only', pkceReady=false, osSecureStoreReady=false, pendingWiring=true. Guest boundary: guestModeActive=!isAuthenticated=true, offlineReady=offlineCapable=true, zeroPersistence=!persistedGlobally=true, resetControlAvailable=true."
+    },
+    "webClient": {
+      "configSource": "apps/debt-free/src/app/public-config.ts",
+      "alignment": "Same-origin loopback API config; credentials='include' on same-origin web only; rejects external origins and remote secrets. Locale preference UI reads from this contract; no locale is persisted beyond local memory."
+    },
+    "foundation": {
+      "sourcePath": "packages/debt-free-foundation/src/index.ts",
+      "alignment": "DEFAULT_CONSENT and createView() align with signed-out boundary; no locale mutation is modeled in foundation contract."
+    }
+  },
+  "knownGaps": [
+    "No C# domain records, application ports, infrastructure fixtures, or GraphQL query resolvers are introduced in this slice.",
+    "previewSupportedLocales and previewSignedOutBoundary GraphQL fields are not yet registered in services/debt-free/src/DebtFree.Api/Query.cs; a subsequent implementation slice will add them against this contract.",
+    "Draft Hindi and Marathi copy is unreviewed and must not be used in any live product surface without human linguistic and legal review.",
+    "G0-G5 delivery gates remain unchanged; no locale preference is persisted or server-validated.",
+    "Local synthetic preview only; original live product/server/identity/banking/payment/release human gates and hard dependencies remain unchanged."
+  ]
+}

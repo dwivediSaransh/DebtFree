@@ -1,0 +1,768 @@
+{
+  "version": 1,
+  "contractId": "debt-free-local-preview-graphql-v1",
+  "story": "DF-BE-017",
+  "authorizationRef": "DF-OPS-002",
+  "executionBoundary": {
+    "mode": "local_synthetic_read_only_loopback",
+    "endpointPath": "/graphql",
+    "loopbackOnly": true,
+    "defaultBindAddress": "http://127.0.0.1:5089",
+    "maxRequestBodyBytes": 16384,
+    "mutationsAllowed": false,
+    "subscriptionsAllowed": false,
+    "liveAuthActive": false,
+    "persistenceActive": false,
+    "externalProvidersActive": false,
+    "humanGatesApproved": false,
+    "pendingHumanGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ]
+  },
+  "inspectedSources": [
+    "packages/debt-free-foundation/src/index.ts",
+    "apps/debt-free/src/app/debt-entry-draft.ts",
+    "apps/debt-free-mobile/src/sources-preview.ts",
+    "apps/debt-free-mobile/src/upcoming-due-preview.ts",
+    "apps/debt-free-mobile/src/activity-timeline.ts",
+    "apps/debt-free-mobile/src/section-navigation.ts",
+    "apps/debt-free-mobile/src/draft-editor.ts",
+    "apps/debt-free-mobile/src/mobile-view.adapter.ts",
+    "services/debt-free/src/DebtFree.Api/Program.cs",
+    "services/debt-free/src/DebtFree.Api/Query.cs",
+    "services/debt-free/src/DebtFree.Api/LocalOnlyHost.cs",
+    "services/debt-free/src/DebtFree.Application/OverviewService.cs",
+    "services/debt-free/src/DebtFree.Domain/Overview.cs",
+    "services/debt-free/tests/DebtFree.Api.Tests/SchemaBoundaryTests.cs"
+  ],
+  "wireEncoding": {
+    "currency": {
+      "type": "String!",
+      "allowedValues": [
+        "INR"
+      ],
+      "defaultValue": "INR",
+      "notes": "Matches packages/debt-free-foundation OverviewSchema z.literal('INR') and DebtFree.Domain.Overview."
+    },
+    "moneyPaise": {
+      "graphqlScalar": "String",
+      "nullable": true,
+      "pattern": "^(0|[1-9][0-9]{0,17})$",
+      "minDigits": 1,
+      "maxDigits": 18,
+      "maxValuePaise": "999999999999999999",
+      "numericJsonAllowed": false,
+      "binaryFloatAllowed": false,
+      "missingValueRule": "Missing, unknown, or invalid monetary amounts MUST be serialized as JSON null, never 0, \"0\", or empty string. Explicit \"0\" is permitted only for explicitly settled synthetic fixtures.",
+      "notes": "Arbitrary-precision non-negative integer paise string matching packages/debt-free-foundation Paise schema and MoneyWireTests."
+    },
+    "datesAndTimestamps": {
+      "calendarDate": {
+        "graphqlScalar": "String",
+        "nullable": true,
+        "format": "YYYY-MM-DD",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "yearRange": {
+          "min": 1900,
+          "max": 2100
+        },
+        "strictCalendarValidation": true,
+        "rejectedExamples": [
+          "2026-02-30",
+          "2026-13-45",
+          "2026/10/01",
+          ""
+        ],
+        "missingValueRule": "Missing or invalid calendar dates MUST remain null (display: \"Not available\"), never defaulted to today's date."
+      },
+      "timestamp": {
+        "graphqlScalar": "DateTime",
+        "dotnetType": "DateTimeOffset?",
+        "nullable": true,
+        "format": "ISO-8601 UTC or explicit offset (e.g., YYYY-MM-DDTHH:mm:ss.sssZ or YYYY-MM-DDTHH:mm:ss+HH:MM)",
+        "fixtureInputPattern": "^(\\d{4}-\\d{2}-\\d{2})(?:T(\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.\\d{1,3})?)?(Z|[+-]\\d{2}:?\\d{2})?)?$",
+        "missingValueRule": "Missing or invalid timestamps MUST remain null (never defaulted to UtcNow/today).",
+        "notes": "Matches DateTimeWireTests (Hot Chocolate DateTime scalar preserving instant and offset) and activity-timeline parseSafeFixtureTimestamp."
+      }
+    },
+    "identifiers": {
+      "graphqlScalar": "String",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "minLength": 1,
+      "maxLength": 64,
+      "forbiddenPrivatePattern": "@|\\d{10,}|[A-Z]{5}\\d{4}[A-Z]|^(?:acct|account|pan|aadhaar|token|secret|phone|email|upi)[_-]",
+      "syntheticPrefix": "sample-ref:",
+      "notes": "Matches activity-timeline SAFE_SYNTHETIC_ID_REGEX and PRIVATE_ID_PATTERN. Query inputs matching forbiddenPrivatePattern or failing pattern MUST fail closed with a client-safe validation error."
+    }
+  },
+  "syntheticProvenanceAndNeutrality": {
+    "overviewSources": [
+      "unavailable",
+      "manual",
+      "verified_source"
+    ],
+    "previewAllowedOverviewSources": [
+      "unavailable",
+      "manual"
+    ],
+    "forbiddenPreviewOverviewSources": [
+      "verified_source"
+    ],
+    "requiredPreviewProvenanceInvariants": {
+      "isSynthetic": true,
+      "isVerifiedSource": false,
+      "verificationStatus": "Not bank-verified",
+      "provenanceStatusValues": [
+        "synthetic_preview",
+        "unavailable"
+      ],
+      "isReadOnlyPreview": true
+    },
+    "forbiddenBankBrands": [
+      "hdfc",
+      "sbi",
+      "state bank of india",
+      "icici",
+      "axis bank",
+      "kotak",
+      "punjab national bank",
+      "bank of baroda",
+      "citibank",
+      "citi",
+      "chase",
+      "barclays",
+      "hsbc",
+      "wells fargo"
+    ],
+    "forbiddenCredentialTokens": [
+      "jwt_token",
+      "access_token",
+      "bearer ",
+      "password",
+      "secret_key"
+    ],
+    "forbiddenClaims": [
+      "No real bank brand names or institutional affiliation",
+      "No bank-verified claim on synthetic preview fixtures",
+      "No repayment recommendation, prioritization advice (snowball/avalanche), or scheduled-payment claim",
+      "No false paid/settled/up-to-date/debt-free claim for missing or unknown dates/amounts",
+      "No real transaction, collection, UPI/NEFT/RTGS/IMPS, or statement export claim",
+      "No promise of debt elimination or legal relief"
+    ]
+  },
+  "paginationAndSorting": {
+    "limit": {
+      "type": "Int",
+      "nullable": true,
+      "default": 20,
+      "min": 1,
+      "max": 50
+    },
+    "offset": {
+      "type": "Int",
+      "nullable": true,
+      "default": 0,
+      "min": 0,
+      "max": 1000
+    },
+    "sortOrder": {
+      "type": "String",
+      "nullable": true,
+      "default": "newest_first",
+      "allowedValues": [
+        "newest_first",
+        "oldest_first"
+      ],
+      "nullTimestampPlacement": "Items with null/unknown fixtureTimestamp are ALWAYS placed deterministically after all dated entries in both newest_first and oldest_first orders, preserving relative fixture order on ties."
+    }
+  },
+  "allowlistsAndRedaction": {
+    "activityRawInputAllowlist": [
+      "id",
+      "actionKind",
+      "label",
+      "detail",
+      "fixtureTimestamp",
+      "amountPaise",
+      "sourceProvenance",
+      "isSample"
+    ],
+    "activityDetailAllowlist": {
+      "mobileFieldNames": [
+        "syntheticId",
+        "sampleBadge",
+        "label",
+        "actionKindLabel",
+        "detail",
+        "timestampDisplay",
+        "dateStatusLabel",
+        "monetaryLabel",
+        "provenanceLabel",
+        "boundaryNotice"
+      ],
+      "graphqlNeutralFieldNames": [
+        "id",
+        "syntheticId",
+        "sampleBadge",
+        "actionKind",
+        "actionKindLabel",
+        "label",
+        "detail",
+        "fixtureTimestamp",
+        "timestampDisplay",
+        "isTimestampUnknown",
+        "dateStatusLabel",
+        "amountPaise",
+        "monetaryLabel",
+        "isAmountUnknown",
+        "currency",
+        "provenanceLabel",
+        "boundaryNotice",
+        "accessibleSummary",
+        "isSynthetic",
+        "isNonTransactional"
+      ],
+      "unrecognizedKeysPolicy": "Drop all unrecognized or private raw keys at the application boundary before mapping or projection."
+    },
+    "redactionPlaceholder": "[redacted-private-field]",
+    "redactedPatterns": [
+      {
+        "name": "email",
+        "pattern": "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}",
+        "flags": "i"
+      },
+      {
+        "name": "pan",
+        "pattern": "\\b[A-Z]{5}\\d{4}[A-Z]\\b",
+        "flags": ""
+      },
+      {
+        "name": "aadhaar",
+        "pattern": "\\b\\d{4}[\\s-]\\d{4}[\\s-]\\d{4}\\b",
+        "flags": ""
+      },
+      {
+        "name": "indian_phone",
+        "pattern": "(?:\\+91[\\s-]?)?\\b[6-9]\\d{9}\\b",
+        "flags": ""
+      },
+      {
+        "name": "credential_or_identifier_kv",
+        "pattern": "\\b(?:token|secret|password|api[_-]?key|account[_-]?number|phone|email|upi[_-]?id)\\s*[:=]\\s*\\S+",
+        "flags": "i"
+      }
+    ],
+    "errorResponseRedaction": {
+      "environments": [
+        "Development",
+        "Production"
+      ],
+      "forbiddenLeakTokens": [
+        "Exception",
+        "StackTrace",
+        "InvalidOperationException",
+        "ArgumentException",
+        "internal file paths",
+        "private sentinel strings"
+      ]
+    }
+  },
+  "invalidQueryOutcomes": {
+    "graphqlValidationFailure": {
+      "triggers": [
+        "Any mutation or subscription operation",
+        "Unregistered root query fields or unallowlisted subfields",
+        "Unexpected arguments or wrong GraphQL variable types"
+      ],
+      "outcome": "Fails Hot Chocolate GraphQL validation with non-empty errors array, null or absent data, HTTP < 500, and zero application service invocations."
+    },
+    "domainArgumentValidationFailure": {
+      "triggers": [
+        "limit < 1 or limit > 50",
+        "offset < 0 or offset > 1000",
+        "id empty, > 64 chars, failing ^[A-Za-z0-9_-]{1,64}$, or matching forbiddenPrivatePattern",
+        "referenceDate non-ISO format or invalid calendar date (e.g., 2026-02-30)",
+        "scenario outside query's allowed enum strings",
+        "sortOrder outside [newest_first, oldest_first]"
+      ],
+      "outcome": "Fail closed with a deterministic client-safe GraphQL error containing an explicit validation code and neutral message, without stack traces, exception class names, or synthetic fallback fabrication."
+    },
+    "unknownValidIdLookup": {
+      "trigger": "previewSourceById(id) where id passes syntax/privacy validation but does not match a synthetic fixture",
+      "outcome": "Returns data.previewSourceById = null without errors and without fabricating a fixture or zero balance."
+    },
+    "oversizedRequestBody": {
+      "trigger": "HTTP request body > 16384 bytes",
+      "outcome": "Rejected by LocalOnlyHost / Kestrel / Hot Chocolate body budget without executing resolvers."
+    }
+  },
+  "queries": {
+    "overview": {
+      "status": "existing_unchanged",
+      "graphqlSignature": "overview: Overview!",
+      "arguments": {},
+      "returnType": "Overview!",
+      "defaultSyntheticResponse": {
+        "currency": "INR",
+        "totalOutstandingPaise": null,
+        "asOf": null,
+        "source": "unavailable"
+      },
+      "notes": "Existing DF-BE-002..016 read-only query. Must remain unchanged when DF-BE-019..021 add preview queries."
+    },
+    "previewSources": {
+      "status": "planned_DF-BE-019",
+      "graphqlSignature": "previewSources(limit: Int, offset: Int): PreviewSourcePage!",
+      "arguments": {
+        "limit": {
+          "type": "Int",
+          "nullable": true,
+          "default": 20,
+          "min": 1,
+          "max": 50
+        },
+        "offset": {
+          "type": "Int",
+          "nullable": true,
+          "default": 0,
+          "min": 0,
+          "max": 1000
+        }
+      },
+      "returnType": "PreviewSourcePage!",
+      "sourceFixtures": [
+        "fixture-housing-loan",
+        "fixture-credit-card",
+        "fixture-settled-loan",
+        "fixture-large-bound",
+        "fixture-crore-bound",
+        "fixture-paise-only"
+      ],
+      "notes": "Paginated read-only synthetic source fixtures matching SYNTHETIC_DEBT_FIXTURES and SOURCES_PREVIEW_ITEMS. Missing balances remain null; countInferred is always false."
+    },
+    "previewSourceById": {
+      "status": "planned_DF-BE-019",
+      "graphqlSignature": "previewSourceById(id: String!): PreviewSourceDetail",
+      "arguments": {
+        "id": {
+          "type": "String!",
+          "nullable": false,
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "rejectPrivatePattern": true
+        }
+      },
+      "returnType": "PreviewSourceDetail",
+      "unknownIdBehavior": "Returns null when id is valid format/non-private and not found.",
+      "notes": "Returns synthetic fixture item plus explicit synthetic provenance matching SourceProvenanceDetail (with amountOverview reusing Overview type and source='manual', never 'verified_source')."
+    },
+    "previewUpcomingDue": {
+      "status": "planned_DF-BE-020",
+      "graphqlSignature": "previewUpcomingDue(limit: Int, referenceDate: String, scenario: String): PreviewUpcomingDueResult!",
+      "arguments": {
+        "limit": {
+          "type": "Int",
+          "nullable": true,
+          "default": 20,
+          "min": 1,
+          "max": 50
+        },
+        "referenceDate": {
+          "type": "String",
+          "nullable": true,
+          "default": "2026-11-18",
+          "format": "YYYY-MM-DD",
+          "strictCalendarValidation": true
+        },
+        "scenario": {
+          "type": "String",
+          "nullable": true,
+          "default": "sample_list",
+          "allowedValues": [
+            "sample_list",
+            "missing_only",
+            "invalid_fallback",
+            "sample_empty",
+            "overdue_boundary"
+          ]
+        }
+      },
+      "returnType": "PreviewUpcomingDueResult!",
+      "notes": "Evaluates synthetic upcoming-due fixtures against referenceDate without payment/schedule capabilities. Missing/invalid fixture due dates and amounts normalize to null."
+    },
+    "previewActivity": {
+      "status": "planned_DF-BE-021",
+      "graphqlSignature": "previewActivity(limit: Int, offset: Int, sortOrder: String, scenario: String): PreviewActivityPage!",
+      "arguments": {
+        "limit": {
+          "type": "Int",
+          "nullable": true,
+          "default": 20,
+          "min": 1,
+          "max": 50
+        },
+        "offset": {
+          "type": "Int",
+          "nullable": true,
+          "default": 0,
+          "min": 0,
+          "max": 1000
+        },
+        "sortOrder": {
+          "type": "String",
+          "nullable": true,
+          "default": "newest_first",
+          "allowedValues": [
+            "newest_first",
+            "oldest_first"
+          ]
+        },
+        "scenario": {
+          "type": "String",
+          "nullable": true,
+          "default": "sample_timeline",
+          "allowedValues": [
+            "sample_timeline",
+            "missing_dates",
+            "sample_empty"
+          ]
+        }
+      },
+      "returnType": "PreviewActivityPage!",
+      "allowedActionKinds": [
+        "draft_created",
+        "draft_updated",
+        "draft_discarded",
+        "draft_restored",
+        "source_preview_loaded",
+        "source_preview_removed",
+        "source_preview_reset"
+      ],
+      "notes": "Returns allowlisted, redacted, strictly timestamp-sorted synthetic activity timeline items with unknown timestamps placed deterministically last."
+    }
+  },
+  "graphqlTypes": {
+    "Query": {
+      "kind": "OBJECT",
+      "fields": {
+        "overview": "Overview!",
+        "previewSources": "PreviewSourcePage!",
+        "previewSourceById": "PreviewSourceDetail",
+        "previewUpcomingDue": "PreviewUpcomingDueResult!",
+        "previewActivity": "PreviewActivityPage!"
+      }
+    },
+    "Overview": {
+      "kind": "OBJECT",
+      "fields": {
+        "currency": "String!",
+        "totalOutstandingPaise": "String",
+        "asOf": "DateTime",
+        "source": "String!"
+      }
+    },
+    "PreviewSourcePage": {
+      "kind": "OBJECT",
+      "fields": {
+        "items": "[PreviewSourceItem!]!",
+        "totalCount": "Int!",
+        "limit": "Int!",
+        "offset": "Int!",
+        "hasMore": "Boolean!",
+        "statusSlug": "String!",
+        "displayStatus": "String!",
+        "coverageNotice": "String!",
+        "countInferred": "Boolean!",
+        "isSynthetic": "Boolean!",
+        "isReadOnlyPreview": "Boolean!"
+      }
+    },
+    "PreviewSourceItem": {
+      "kind": "OBJECT",
+      "fields": {
+        "id": "String!",
+        "name": "String!",
+        "category": "String!",
+        "currency": "String!",
+        "outstandingPaise": "String",
+        "minimumDuePaise": "String",
+        "asOfDate": "String",
+        "statusText": "String!",
+        "interestRateLabel": "String!",
+        "boundaryNote": "String!",
+        "details": "String!",
+        "isSample": "Boolean!",
+        "sampleLabel": "String!",
+        "sampleDisplayName": "String!",
+        "isVerifiedSource": "Boolean!",
+        "verificationStatus": "String!",
+        "provenanceStatus": "String!",
+        "isSynthetic": "Boolean!"
+      }
+    },
+    "PreviewSourceProvenance": {
+      "kind": "OBJECT",
+      "fields": {
+        "fixtureId": "String!",
+        "sourcePurpose": "String!",
+        "asOfDate": "String",
+        "asOfDisplay": "String!",
+        "limitations": "[String!]!",
+        "isVerifiedSource": "Boolean!",
+        "verificationStatus": "String!",
+        "provenanceStatus": "String!",
+        "amountOverview": "Overview!"
+      }
+    },
+    "PreviewSourceDetail": {
+      "kind": "OBJECT",
+      "fields": {
+        "item": "PreviewSourceItem!",
+        "provenance": "PreviewSourceProvenance!",
+        "isSynthetic": "Boolean!",
+        "isReadOnlyPreview": "Boolean!"
+      }
+    },
+    "PreviewUpcomingDueResult": {
+      "kind": "OBJECT",
+      "fields": {
+        "isPreviewMode": "Boolean!",
+        "scenario": "String!",
+        "dueStateKind": "String!",
+        "foundationStatus": "String!",
+        "statusLabel": "String!",
+        "stateBadge": "String!",
+        "stateExplanation": "String!",
+        "accessibleStateCopy": "String!",
+        "referenceDate": "String!",
+        "referenceDateDisplay": "String!",
+        "items": "[PreviewUpcomingDueItem!]!",
+        "totalCount": "Int!",
+        "hasMore": "Boolean!",
+        "knownDateCount": "Int!",
+        "unknownCount": "Int!",
+        "overdueCount": "Int!",
+        "isSynthetic": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "actionsUnavailableNotice": "String!"
+      }
+    },
+    "PreviewUpcomingDueItem": {
+      "kind": "OBJECT",
+      "fields": {
+        "id": "String!",
+        "label": "String!",
+        "category": "String!",
+        "currency": "String!",
+        "dueDate": "String",
+        "dueDateDisplay": "String!",
+        "isDateUnknown": "Boolean!",
+        "temporalStatus": "String!",
+        "isOverdue": "Boolean!",
+        "daysPastReference": "Int",
+        "pastDueContextLabel": "String!",
+        "dueStatusLabel": "String!",
+        "accessibleSummary": "String!",
+        "amountPaise": "String",
+        "amountDisplay": "String!",
+        "isAmountUnknown": "Boolean!",
+        "isSynthetic": "Boolean!",
+        "readOnlyNotice": "String!"
+      }
+    },
+    "PreviewActivityPage": {
+      "kind": "OBJECT",
+      "fields": {
+        "scenario": "String!",
+        "sortOrder": "String!",
+        "timelineStateKind": "String!",
+        "foundationStatus": "String!",
+        "statusLabel": "String!",
+        "stateBadge": "String!",
+        "stateExplanation": "String!",
+        "accessibleStateCopy": "String!",
+        "items": "[PreviewActivityItem!]!",
+        "totalCount": "Int!",
+        "limit": "Int!",
+        "offset": "Int!",
+        "hasMore": "Boolean!",
+        "datedCount": "Int!",
+        "unknownDateCount": "Int!",
+        "isSynthetic": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "readOnlyNotice": "String!"
+      }
+    },
+    "PreviewActivityItem": {
+      "kind": "OBJECT",
+      "fields": {
+        "id": "String!",
+        "syntheticId": "String!",
+        "sampleBadge": "String!",
+        "actionKind": "String!",
+        "actionKindLabel": "String!",
+        "label": "String!",
+        "detail": "String!",
+        "fixtureTimestamp": "DateTime",
+        "timestampDisplay": "String!",
+        "isTimestampUnknown": "Boolean!",
+        "dateStatusLabel": "String!",
+        "currency": "String!",
+        "amountPaise": "String",
+        "monetaryLabel": "String!",
+        "isAmountUnknown": "Boolean!",
+        "provenanceLabel": "String!",
+        "boundaryNotice": "String!",
+        "accessibleSummary": "String!",
+        "isSynthetic": "Boolean!",
+        "isNonTransactional": "Boolean!"
+      }
+    }
+  },
+  "schemaBoundaryEvolution": {
+    "currentBaseline": {
+      "story": "DF-BE-016",
+      "queryFields": [
+        "overview"
+      ],
+      "objectTypes": [
+        "Overview",
+        "Query"
+      ],
+      "mutationType": null,
+      "subscriptionType": null,
+      "disallowedTypeKinds": [
+        "INPUT_OBJECT",
+        "INTERFACE",
+        "UNION",
+        "ENUM"
+      ]
+    },
+    "perStoryEvolution": [
+      {
+        "story": "DF-BE-018",
+        "schemaChange": false,
+        "notes": "Domain models and pure validators only; SchemaBoundaryTests.cs remains unchanged."
+      },
+      {
+        "story": "DF-BE-019",
+        "addedQueryFields": [
+          "previewSources",
+          "previewSourceById"
+        ],
+        "addedObjectTypes": [
+          "PreviewSourceDetail",
+          "PreviewSourceItem",
+          "PreviewSourcePage",
+          "PreviewSourceProvenance"
+        ]
+      },
+      {
+        "story": "DF-BE-020",
+        "addedQueryFields": [
+          "previewUpcomingDue"
+        ],
+        "addedObjectTypes": [
+          "PreviewUpcomingDueItem",
+          "PreviewUpcomingDueResult"
+        ]
+      },
+      {
+        "story": "DF-BE-021",
+        "addedQueryFields": [
+          "previewActivity"
+        ],
+        "addedObjectTypes": [
+          "PreviewActivityItem",
+          "PreviewActivityPage"
+        ]
+      }
+    ],
+    "preservedInvariants": {
+      "mutationTypeMustBeNull": true,
+      "subscriptionTypeMustBeNull": true,
+      "disallowedTypeKindsMustRemainEmpty": [
+        "INPUT_OBJECT",
+        "INTERFACE",
+        "UNION",
+        "ENUM"
+      ],
+      "forbiddenSurfaceTokens": [
+        "mutation",
+        "subscription",
+        "auth",
+        "login",
+        "otp",
+        "token",
+        "session",
+        "consent",
+        "provider",
+        "bank",
+        "account",
+        "payment",
+        "pay",
+        "debt",
+        "upload",
+        "import",
+        "admin",
+        "user",
+        "delete",
+        "create",
+        "update",
+        "write",
+        "schedule",
+        "password",
+        "secret"
+      ],
+      "namingComplianceRule": "Every GraphQL object type name, field name, and argument name in this contract has been verified to contain ZERO substrings from ForbiddenSurfaceTokens (case-insensitive). SchemaBoundaryTests.cs MUST retain all 25 ForbiddenSurfaceTokens without weakening or adding exemptions when evolving in DF-BE-019..021."
+    }
+  },
+  "observedClientAndBackendDifferences": [
+    {
+      "area": "Feature and Query Surface Coverage",
+      "foundation": "Defines only OverviewSchema, Paise, ViewStatus, formatOutstanding, createView, and validateConnection. No sources, upcoming-due, or activity schemas exist in packages/debt-free-foundation/src/index.ts.",
+      "web": "apps/debt-free/src/app/debt-entry-draft.ts implements only a single local in-memory draft snapshot component (creditor, amountPaise, formattedAmount, currency, syntheticPreview). No sources list, upcoming-due, or activity timeline exists in web.",
+      "mobile": "apps/debt-free-mobile/src/ implements multi-fixture sources-preview.ts, upcoming-due-preview.ts, activity-timeline.ts, section-navigation.ts, draft-editor.ts, and mobile-view.adapter.ts.",
+      "dotnetApi": "services/debt-free/src/DebtFree.Api/Query.cs currently exposes only Query.overview returning unavailable Overview."
+    },
+    {
+      "area": "Paise Bounds and Zero-Value Rules",
+      "foundation": "Paise regex ^(0|[1-9][0-9]{0,17})$ permits '0' and up to 18 digits (max 999999999999999999).",
+      "web": "debt-entry-draft.ts rejects n <= 0 and enforces MAX_INR = 999999999.99 (99999999999 paise, 11 digits) via JS Number(v) validation before BigInt conversion.",
+      "mobile": "draft-editor.ts rejects '0' for drafts (code: 'zero') while allowing up to 18 digits (MAX_PAISE = 999999999999999999n); sources-preview.ts and activity-timeline.ts explicitly permit '0' for settled-zero sample fixtures.",
+      "dotnetApi": "Overview.TotalOutstandingPaise is string? without runtime regex validation yet (MoneyWireTests tests string preservation up to 9007199254740993 and '0' vs null)."
+    },
+    {
+      "area": "Date and Timestamp Representation",
+      "foundation": "OverviewSchema.asOf uses z.string().datetime().nullable() (full ISO-8601 datetime).",
+      "web": "debt-entry-draft.ts carries no date or timestamp field on SyntheticDraftSnapshot.",
+      "mobile": "sources-preview.ts (asOfDate) and upcoming-due-preview.ts (dueDateRaw, referenceDateRaw) use YYYY-MM-DD calendar dates (year 1900..2100 in draft-editor.ts) and convert asOfDate + 'T00:00:00.000Z' for OverviewSchema; activity-timeline.ts accepts either YYYY-MM-DD or YYYY-MM-DDTHH:mm[:ss[.sss]][Z|±HH:MM].",
+      "dotnetApi": "Overview.AsOf uses DateTimeOffset? mapped to Hot Chocolate DateTime scalar; DateTimeWireTests preserves UTC and non-zero offsets."
+    },
+    {
+      "area": "ViewStatus Extensions",
+      "foundation": "ViewStatus enum has 7 values: unavailable, offline, denied, empty, loading, retry, stale.",
+      "web": "Uses request-state / foundation ViewStatus without 'zero' or 'malformed' extensions.",
+      "mobile": "mobile-view.adapter.ts adds 'zero' and 'malformed' (MobileViewStatus) and maps 'zero' -> 'stale' and 'malformed' -> 'unavailable' when constructing foundation createView.",
+      "dotnetApi": "Overview.Source currently returns 'unavailable' only."
+    },
+    {
+      "area": "Transport Protocol Alignment",
+      "foundation": "validateConnection enforces same-origin /api/graphql with credentials='include' for web, and requires url.protocol === 'https:' with credentials='omit' for mobile_app (even in development).",
+      "web": "Same-origin /api/graphql relative/origin endpoint.",
+      "mobile": "Local preview modules operate strictly in memory (networkCallsInvoked === 0); when wired to live HTTPS later, mobile requires https: per validateConnection.",
+      "dotnetApi": "LocalOnlyHost binds HTTP-only numeric loopback (default http://127.0.0.1:5089) at /graphql for local synthetic verification; TLS termination/IIS same-origin routing remains gated (G1/G4)."
+    },
+    {
+      "area": "Schema Boundary Naming vs Mobile TypeScript Flags",
+      "foundation": "Uses neutral names (currency, totalOutstandingPaise, asOf, source).",
+      "web": "Uses creditor, amountPaise, formattedAmount, currency, syntheticPreview.",
+      "mobile": "TypeScript interfaces include safety-assertion fields named isBankVerified, bankVerificationStatus, payAvailable, scheduleAvailable, bankConnectionAvailable, repaymentRecommendationAvailable, isPaymentClaim, providerNeutralCategory.",
+      "dotnetApi": "SchemaBoundaryTests.cs blocks substrings pay, schedule, bank, provider, account, debt, auth, create, update, write, delete across all GraphQL schema names. The GraphQL contract uses neutral names (isVerifiedSource, verificationStatus, isSynthetic, isReadOnlyPreview, actionsUnavailableNotice, readOnlyNotice, isNonTransactional) so mobile/web adapters can project local UI flags without weakening SchemaBoundaryTests.cs."
+    }
+  ]
+}

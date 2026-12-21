@@ -14,4 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/DebtFree.Api/DebtFree.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../contracts/preview/*.json" Link="contracts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

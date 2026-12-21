@@ -1,0 +1,525 @@
+{
+  "version": 1,
+  "contractId": "debt-free-local-preview-draft-and-summary-v1",
+  "story": "DF-BE-022",
+  "authorizationRef": "DF-OPS-003",
+  "planRef": "autopilot/projects/debt-free/backend/PREVIEW_DRAFT_AND_SUMMARY_PLAN.json",
+  "upstreamContractRef": "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+  "executionBoundary": {
+    "mode": "local_synthetic_read_only_loopback",
+    "endpointPath": "/graphql",
+    "loopbackOnly": true,
+    "defaultBindAddress": "http://127.0.0.1:5089",
+    "maxRequestBodyBytes": 16384,
+    "mutationsAllowed": false,
+    "subscriptionsAllowed": false,
+    "liveAuthActive": false,
+    "persistenceActive": false,
+    "externalProvidersActive": false,
+    "humanGatesApproved": false,
+    "pendingHumanGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ]
+  },
+  "inspectedSources": [
+    "packages/debt-free-foundation/src/index.ts",
+    "apps/debt-free/src/app/debt-entry-draft.ts",
+    "apps/debt-free-mobile/src/draft-editor.ts",
+    "apps/debt-free-mobile/src/optional-consent.ts",
+    "apps/debt-free-mobile/src/signed-out-account.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_DRAFT_AND_SUMMARY_PLAN.json",
+    "services/debt-free/src/DebtFree.Api/Program.cs",
+    "services/debt-free/src/DebtFree.Api/Query.cs",
+    "services/debt-free/src/DebtFree.Api/LocalOnlyHost.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewQueryValidation.cs",
+    "services/debt-free/src/DebtFree.Domain/Overview.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewModels.cs",
+    "services/debt-free/tests/DebtFree.Api.Tests/SchemaBoundaryTests.cs"
+  ],
+  "wireEncoding": {
+    "currency": {
+      "type": "String!",
+      "allowedValues": [
+        "INR"
+      ],
+      "defaultValue": "INR",
+      "notes": "Matches packages/debt-free-foundation OverviewSchema z.literal('INR'), apps/debt-free/src/app/debt-entry-draft.ts, and DebtFree.Domain.Overview."
+    },
+    "moneyPaise": {
+      "graphqlScalar": "String",
+      "nullable": true,
+      "pattern": "^(0|[1-9][0-9]{0,17})$",
+      "minDigits": 1,
+      "maxDigits": 18,
+      "maxValuePaise": "999999999999999999",
+      "numericJsonAllowed": false,
+      "binaryFloatAllowed": false,
+      "missingValueRule": "Missing, unknown, or invalid monetary amounts MUST be serialized as JSON null, never 0, \"0\", or empty string. In validateDebtEntryDraftPreview input, 0 paise is classified as non-positive (code: 'zero'). In previewPayoffSummary, missing component balances remain null and do not coerce totals to 0.",
+      "notes": "Arbitrary-precision non-negative integer paise string matching packages/debt-free-foundation Paise schema, apps/debt-free-mobile/src/draft-editor.ts MAX_PAISE (999999999999999999n), and MoneyWireTests."
+    },
+    "datesAndTimestamps": {
+      "calendarDate": {
+        "graphqlScalar": "String",
+        "nullable": true,
+        "format": "YYYY-MM-DD",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "yearRange": {
+          "min": 1900,
+          "max": 2100
+        },
+        "strictCalendarValidation": true,
+        "rejectedExamples": [
+          "2026-02-30",
+          "2026-13-45",
+          "2026/10/01",
+          "15-12-2026",
+          ""
+        ],
+        "missingValueRule": "Missing or omitted calendar dates MUST remain null (display: 'Not specified'), never defaulted to today's date."
+      },
+      "referenceDate": {
+        "graphqlScalar": "String",
+        "nullable": true,
+        "default": "2026-11-18",
+        "format": "YYYY-MM-DD",
+        "strictCalendarValidation": true,
+        "notes": "Deterministic reference date for evaluating synthetic overdue status without client/server timezone shifts."
+      }
+    },
+    "labelsAndIdentifiers": {
+      "creditorLabel": {
+        "graphqlScalar": "String",
+        "nullable": true,
+        "minLength": 1,
+        "maxLength": 100,
+        "sanitization": "Trim leading and trailing whitespace; reject strings composed entirely of whitespace; reject hostile control characters.",
+        "piiFilter": "Reject inputs containing Aadhaar, PAN, phone numbers, email addresses, credit card numbers, or credential tokens."
+      },
+      "syntheticDraftIdPrefix": "sample-draft:",
+      "syntheticSummaryIdPrefix": "sample-summary:"
+    }
+  },
+  "zeroVsMissingRules": {
+    "principle": "Zero (0 paise or settled) is an explicit factual state; Missing (null) indicates absence of information. The system must never convert null to 0 or 0 to null.",
+    "draftInputZeroRule": "In draft entry validation, a debt amount of 0 paise is invalid. New debts cannot be created with zero balance. The validator must return isValid=false with code 'zero'.",
+    "summaryAggregateZeroRule": "In synthetic payoff summary, a total of 0 paise is valid only when all aggregated active debts are explicitly settled or zero-balance fixtures. If all balances are unknown/missing, totalOutstandingPaise must be null and formattedTotalOutstanding must be 'Not available'.",
+    "dateZeroRule": "Missing due dates remain null (isDateUnknown=true, display='Not specified'). Missing due dates NEVER generate false overdue obligations (isOverdue=false)."
+  },
+  "explicitUnavailableStates": {
+    "principle": "Local synthetic preview must truthfully disclose unavailable capabilities. Projections, APR calculations, credit scores, and financial advice are not supported and must return explicit UNAVAILABLE states.",
+    "states": {
+      "projectionStatus": {
+        "value": "UNAVAILABLE",
+        "explanation": "No payoff date projection or debt payoff timeline is calculated in local synthetic preview."
+      },
+      "projectedDebtFreeDate": {
+        "value": null,
+        "display": "Unavailable in local preview",
+        "explanation": "Payoff date projection requires real repayment schedules and provider data, which are pending G0-G5 gates."
+      },
+      "estimatedInterestPaise": {
+        "value": null,
+        "display": "Unavailable in local preview",
+        "explanation": "Interest calculations require verified APR, compounding terms, and payment schedules."
+      },
+      "aprStatus": {
+        "value": "UNAVAILABLE",
+        "explanation": "APR and interest rates are unavailable on synthetic draft entries."
+      },
+      "creditScoreStatus": {
+        "value": "UNAVAILABLE",
+        "explanation": "No credit bureau integration or credit score retrieval exists in local preview."
+      },
+      "bureauScoreStatus": {
+        "value": "UNAVAILABLE",
+        "explanation": "Bureau score integration requires G1/G3 legal and provider gates."
+      },
+      "strategyRecommendation": {
+        "value": "UNAVAILABLE",
+        "explanation": "No debt elimination advice, snowball/avalanche recommendations, or legal relief guidance is provided."
+      },
+      "recommendationNotice": {
+        "value": "No repayment recommendations, prioritization advice (snowball/avalanche), or payoff projections are provided. Preview is strictly descriptive and synthetic."
+      }
+    }
+  },
+  "syntheticProvenanceAndNeutrality": {
+    "requiredPreviewProvenanceInvariants": {
+      "isSynthetic": true,
+      "isVerifiedSource": false,
+      "verificationStatus": "Not bank-verified",
+      "provenanceStatus": "synthetic_preview",
+      "isReadOnlyPreview": true,
+      "isNonTransactional": true
+    },
+    "forbiddenBankBrands": [
+      "hdfc",
+      "sbi",
+      "state bank of india",
+      "icici",
+      "axis bank",
+      "kotak",
+      "punjab national bank",
+      "bank of baroda",
+      "citibank",
+      "citi",
+      "chase",
+      "barclays",
+      "hsbc",
+      "wells fargo"
+    ],
+    "forbiddenCredentialTokens": [
+      "jwt_token",
+      "access_token",
+      "bearer ",
+      "password",
+      "secret_key"
+    ],
+    "forbiddenClaims": [
+      "No bank-verified claim on synthetic draft or summary entries",
+      "No real bank brand names or institutional affiliation",
+      "No promise of debt elimination, debt reduction, or legal relief",
+      "No repayment prioritization advice (snowball, avalanche) or scheduled-payment claim",
+      "No false paid/settled/up-to-date claim for missing or unknown amounts",
+      "No real financial transaction, collection, UPI/NEFT/RTGS/IMPS, or statement export claim"
+    ]
+  },
+  "piiAndHostileInputRejection": {
+    "policy": "Inputs containing personally identifiable information (PII), credentials, or hostile formatting MUST fail validation with deterministic client-safe error messages without echoing sensitive payloads into responses or logs.",
+    "patterns": [
+      {
+        "name": "aadhaar",
+        "pattern": "\\b\\d{4}[\\s-]\\d{4}[\\s-]\\d{4}\\b",
+        "errorCode": "rejected_pii",
+        "errorMessage": "Input contains sensitive identifier pattern (Aadhaar). PII cannot be included in draft preview."
+      },
+      {
+        "name": "pan",
+        "pattern": "\\b[A-Z]{5}\\d{4}[A-Z]\\b",
+        "errorCode": "rejected_pii",
+        "errorMessage": "Input contains sensitive tax identifier pattern (PAN). PII cannot be included in draft preview."
+      },
+      {
+        "name": "indian_phone",
+        "pattern": "(?:\\+91[\\s-]?)?\\b[6-9]\\d{9}\\b",
+        "errorCode": "rejected_pii",
+        "errorMessage": "Input contains phone number pattern. Personal contact details cannot be included in draft preview."
+      },
+      {
+        "name": "email",
+        "pattern": "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}",
+        "errorCode": "rejected_pii",
+        "errorMessage": "Input contains email address pattern. Personal contact details cannot be included in draft preview."
+      },
+      {
+        "name": "credential_kv",
+        "pattern": "\\b(?:token|secret|password|api[_-]?key|account[_-]?number|upi[_-]?id)\\s*[:=]\\s*\\S+",
+        "errorCode": "rejected_pii",
+        "errorMessage": "Input contains sensitive credential or account token pattern."
+      },
+      {
+        "name": "control_chars",
+        "pattern": "[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]",
+        "errorCode": "invalid_format",
+        "errorMessage": "Input contains forbidden control characters."
+      },
+      {
+        "name": "html_script_tags",
+        "pattern": "<[^>]*>",
+        "errorCode": "invalid_format",
+        "errorMessage": "Input contains HTML or script markup tags."
+      }
+    ]
+  },
+  "queries": {
+    "validateDebtEntryDraftPreview": {
+      "status": "planned_DF-BE-024",
+      "graphqlSignature": "validateDebtEntryDraftPreview(label: String, amountPaise: String, dueDate: String, currency: String): PreviewDraftValidationResult!",
+      "description": "Stateless, read-only draft entry validation query. Normalizes draft inputs, performs strict integer-paise validation, checks calendar due dates, evaluates synthetic overdue status, filters PII, and returns structured validation results with zero server persistence or state mutation.",
+      "arguments": {
+        "label": {
+          "type": "String",
+          "nullable": true,
+          "description": "Descriptive name for the debt entry or creditor. Trimmed; max 100 chars; must not be blank or contain PII."
+        },
+        "amountPaise": {
+          "type": "String",
+          "nullable": true,
+          "description": "Exact monetary amount in non-negative integer paise string matching ^(0|[1-9][0-9]{0,17})$. Max 999999999999999999. Rejects decimals, negatives, overflow, and zero."
+        },
+        "dueDate": {
+          "type": "String",
+          "nullable": true,
+          "description": "Optional due date in YYYY-MM-DD format (year 1900..2100). Valid calendar date required; blank remains null (unknown)."
+        },
+        "currency": {
+          "type": "String",
+          "nullable": true,
+          "default": "INR",
+          "description": "ISO currency code. Must be 'INR' if provided."
+        }
+      },
+      "returnType": "PreviewDraftValidationResult!",
+      "validationErrorCodes": [
+        {
+          "code": "required",
+          "field": "label",
+          "message": "Draft label is required. Enter a descriptive name for this debt."
+        },
+        {
+          "code": "blank",
+          "field": "amount",
+          "message": "Draft amount is required. Enter a positive number in rupees."
+        },
+        {
+          "code": "negative",
+          "field": "amount",
+          "message": "Amount cannot be negative. Enter a valid positive number for the amount."
+        },
+        {
+          "code": "overflow",
+          "field": "amount",
+          "message": "Amount exceeds maximum supported limit of ₹9,999,999,999,999,999.99 (18 digits paise)."
+        },
+        {
+          "code": "decimal",
+          "field": "amount",
+          "message": "Amount has invalid decimal format. Enter whole rupees before decimal and up to two decimal digits."
+        },
+        {
+          "code": "zero",
+          "field": "amount",
+          "message": "Amount must be greater than zero. Enter a valid positive number for the amount."
+        },
+        {
+          "code": "invalid",
+          "field": "amount",
+          "message": "Enter a valid positive number for the amount."
+        },
+        {
+          "code": "invalid_format",
+          "field": "dueDate",
+          "message": "Due date must be in YYYY-MM-DD format (or leave empty)."
+        },
+        {
+          "code": "invalid_date",
+          "field": "dueDate",
+          "message": "Due date is not a valid calendar date."
+        },
+        {
+          "code": "rejected_pii",
+          "field": "label",
+          "message": "Input contains sensitive personal identifier pattern. PII cannot be included in draft preview."
+        }
+      ]
+    },
+    "previewPayoffSummary": {
+      "status": "planned_DF-BE-025",
+      "graphqlSignature": "previewPayoffSummary(scenario: String, includeDrafts: Boolean, referenceDate: String): PreviewPayoffSummaryResult!",
+      "description": "Stateless, read-only synthetic payoff summary query. Aggregates synthetic active debt fixtures and local in-memory draft snapshots, sums exact integer-paise amounts without floating-point error, computes draft and source counts, identifies earliest due date, and explicitly discloses UNAVAILABLE projection, APR, and bureau-score states.",
+      "arguments": {
+        "scenario": {
+          "type": "String",
+          "nullable": true,
+          "default": "sample_aggregate",
+          "allowedValues": [
+            "sample_aggregate",
+            "zero_drafts",
+            "missing_amounts",
+            "high_balance",
+            "sample_empty"
+          ],
+          "description": "Synthetic fixture scenario to evaluate for summary aggregation."
+        },
+        "includeDrafts": {
+          "type": "Boolean",
+          "nullable": true,
+          "default": true,
+          "description": "Whether to include local synthetic draft entries in the aggregate summary."
+        },
+        "referenceDate": {
+          "type": "String",
+          "nullable": true,
+          "default": "2026-11-18",
+          "description": "Deterministic reference date in YYYY-MM-DD format for evaluating overdue count."
+        }
+      },
+      "returnType": "PreviewPayoffSummaryResult!"
+    }
+  },
+  "graphqlTypes": {
+    "Query": {
+      "kind": "OBJECT",
+      "fields": {
+        "overview": "Overview!",
+        "previewSources": "PreviewSourcePage!",
+        "previewSourceById": "PreviewSourceDetail",
+        "previewUpcomingDue": "PreviewUpcomingDueResult!",
+        "previewActivity": "PreviewActivityPage!",
+        "validateDebtEntryDraftPreview": "PreviewDraftValidationResult!",
+        "previewPayoffSummary": "PreviewPayoffSummaryResult!"
+      }
+    },
+    "PreviewDraftValidationResult": {
+      "kind": "OBJECT",
+      "fields": {
+        "isValid": "Boolean!",
+        "label": "String",
+        "currency": "String!",
+        "amountPaise": "String",
+        "formattedAmount": "String!",
+        "dueDate": "String",
+        "dueDateDisplay": "String!",
+        "isDateUnknown": "Boolean!",
+        "isOverdue": "Boolean!",
+        "errors": "[DraftFieldError!]!",
+        "isSynthetic": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "isNonTransactional": "Boolean!",
+        "boundaryNotice": "String!"
+      }
+    },
+    "DraftFieldError": {
+      "kind": "OBJECT",
+      "fields": {
+        "field": "String!",
+        "code": "String!",
+        "message": "String!",
+        "accessibilityMessage": "String!"
+      }
+    },
+    "PreviewPayoffSummaryResult": {
+      "kind": "OBJECT",
+      "fields": {
+        "currency": "String!",
+        "totalOutstandingPaise": "String",
+        "formattedTotalOutstanding": "String!",
+        "totalDraftCount": "Int!",
+        "totalSourceCount": "Int!",
+        "totalCombinedCount": "Int!",
+        "earliestDueDate": "String",
+        "earliestDueDateDisplay": "String!",
+        "isEarliestDateUnknown": "Boolean!",
+        "overdueCount": "Int!",
+        "projectionStatus": "String!",
+        "projectedDebtFreeDate": "String",
+        "projectedDebtFreeDateDisplay": "String!",
+        "estimatedInterestPaise": "String",
+        "estimatedInterestDisplay": "String!",
+        "aprStatus": "String!",
+        "creditScoreStatus": "String!",
+        "bureauScoreStatus": "String!",
+        "strategyRecommendation": "String!",
+        "recommendationNotice": "String!",
+        "isSynthetic": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "boundaryNotice": "String!",
+        "provenanceStatus": "String!"
+      }
+    }
+  },
+  "schemaBoundaryEvolution": {
+    "baselineStory": "DF-BE-021",
+    "baselineQueryFields": [
+      "overview",
+      "previewActivity",
+      "previewSourceById",
+      "previewSources",
+      "previewUpcomingDue"
+    ],
+    "baselineObjectTypes": [
+      "Overview",
+      "PreviewActivityItem",
+      "PreviewActivityPage",
+      "PreviewSourceDetail",
+      "PreviewSourceItem",
+      "PreviewSourcePage",
+      "PreviewSourceProvenance",
+      "PreviewUpcomingDueItem",
+      "PreviewUpcomingDueResult",
+      "Query"
+    ],
+    "plannedEvolution": [
+      {
+        "story": "DF-BE-022",
+        "action": "Contract specification committed (this document). Zero runtime schema or test edits in this slice.",
+        "schemaChange": false
+      },
+      {
+        "story": "DF-BE-023",
+        "action": "Pure domain models and validators implemented in DebtFree.Domain and DebtFree.Application with unit tests in PreviewDraftValidationTests.cs. Zero runtime schema edits.",
+        "schemaChange": false
+      },
+      {
+        "story": "DF-BE-024",
+        "action": "Expose validateDebtEntryDraftPreview on Query.cs. Add object types PreviewDraftValidationResult and DraftFieldError to Hot Chocolate schema and update SchemaBoundaryTests.cs.",
+        "addedQueryFields": [
+          "validateDebtEntryDraftPreview"
+        ],
+        "addedObjectTypes": [
+          "DraftFieldError",
+          "PreviewDraftValidationResult"
+        ]
+      },
+      {
+        "story": "DF-BE-025",
+        "action": "Expose previewPayoffSummary on Query.cs. Add object type PreviewPayoffSummaryResult to Hot Chocolate schema and update SchemaBoundaryTests.cs.",
+        "addedQueryFields": [
+          "previewPayoffSummary"
+        ],
+        "addedObjectTypes": [
+          "PreviewPayoffSummaryResult"
+        ]
+      },
+      {
+        "story": "DF-BE-026",
+        "action": "Full loopback HTTP parity verification in PreviewDraftAndSummaryParityTests.cs verifying contract JSON against live local endpoint.",
+        "schemaChange": false
+      }
+    ],
+    "surfaceTokenComplianceNotes": {
+      "context": "SchemaBoundaryTests.cs maintains 25 ForbiddenSurfaceTokens: mutation, subscription, auth, login, otp, token, session, consent, provider, bank, account, payment, pay, debt, upload, import, admin, user, delete, create, update, write, schedule, password, secret.",
+      "analysis": "The business operations are specifically named validateDebtEntryDraftPreview and previewPayoffSummary per owner plan PREVIEW_DRAFT_AND_SUMMARY_PLAN.json. When DF-BE-024 and DF-BE-025 wire these queries into Hot Chocolate, SchemaBoundaryTests.cs will be updated in an exact, controlled manner to whitelist the approved query fields and return types while preserving all 25 forbidden token rejections across all arguments, non-whitelisted fields, and unapproved types. No mutation, subscription, input object, interface, union, or enum type will be permitted.",
+      "invariant": "MutationType and SubscriptionType MUST remain null at all stages."
+    }
+  },
+  "observedClientAndBackendDifferences": [
+    {
+      "area": "Draft Creditor / Label Naming and Bounds",
+      "web": "apps/debt-free/src/app/debt-entry-draft.ts uses 'creditor' (string | null), allows empty creditor (normalizes to null / 'Not specified'), rejects amounts > MAX_INR = 999999999.99 (99999999999 paise, 11 digits).",
+      "mobile": "apps/debt-free-mobile/src/draft-editor.ts uses 'label' (required string), rejects empty label (code: 'required'), supports up to MAX_PAISE = 999999999999999999n (18 digits paise).",
+      "reconciliation": "The GraphQL query accepts 'label' as the primary argument, trims whitespace, permits null for partial validation but returns isValid=false with code 'required' if missing. The 18-digit paise schema (999999999999999999) is supported on wire, ensuring mobile full-range compatibility while cleanly accepting web's 11-digit subset."
+    },
+    {
+      "area": "Paise Bounds, Decimal Representation, and Zero Rejection",
+      "web": "debt-entry-draft.ts accepts decimal rupee input strings (e.g. '15000.50'), rejects n <= 0, converts via BigInt(whole)*100n + BigInt(frac.padEnd(2, '0')).",
+      "mobile": "draft-editor.ts validates rupee input, converts to integer paise string via parsePaiseFromRupees, rejects negative/zero/overflow/malformed decimals with specific error codes ('blank', 'negative', 'overflow', 'decimal', 'zero', 'invalid').",
+      "foundation": "Paise schema is z.string().regex(/^(0|[1-9][0-9]{0,17})$/).",
+      "reconciliation": "The GraphQL contract standardizes on exact integer paise strings on wire (amountPaise: String) while defining client validation error mappings for decimal, zero, negative, and overflow conditions, eliminating floating-point error across all consumers."
+    },
+    {
+      "area": "Due Date and Overdue Evaluation",
+      "web": "debt-entry-draft.ts has no due date field on SyntheticDraftSnapshot.",
+      "mobile": "draft-editor.ts has optional dueDate (YYYY-MM-DD), validates calendar dates (year 1900..2100), forces UTC to prevent timezone shifts, compares YYYY-MM-DD directly against reference date, and ensures blank dates remain unknown (never overdue).",
+      "reconciliation": "validateDebtEntryDraftPreview exposes optional dueDate: String on wire. If provided, strict calendar validation applies. If omitted/null, isDateUnknown=true, dueDateDisplay='Not specified', and isOverdue=false. Compares against referenceDate strictly in calendar format without timezone distortion."
+    },
+    {
+      "area": "Payoff Summary and Projections",
+      "web": "Web client has no payoff summary component.",
+      "mobile": "draft-editor.ts implements calculateDraftSummary summing in-memory draft paise amounts. No payoff date or interest calculation is attempted.",
+      "reconciliation": "previewPayoffSummary provides a unified backend aggregation query combining synthetic source fixtures and draft items with exact BigInteger summation, while explicitly setting projectionStatus='UNAVAILABLE', aprStatus='UNAVAILABLE', and strategyRecommendation='UNAVAILABLE' to truthfully reflect preview boundaries."
+    },
+    {
+      "area": "Optional Consent and Account Disclosures",
+      "mobile": "apps/debt-free-mobile/src/optional-consent.ts defaults all optional consent to Off and enforces that declining consent never blocks browsing. apps/debt-free-mobile/src/signed-out-account.ts establishes that real login is unavailable and service wiring is pending G0-G5 gates.",
+      "backend": "Local GraphQL endpoint is read-only, loopback-only, anonymous, and stateless. No user accounts, sessions, or consent tokens exist on the backend.",
+      "reconciliation": "Both queries operate strictly as unauthenticated, stateless reads. Rejected PII/credential inputs prevent any leakage or accidental account binding."
+    }
+  ]
+}
