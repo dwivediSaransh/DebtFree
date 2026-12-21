@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "contractId": "debt-free-preview-account-and-consent-contract-v1",
+  "story": "DF-BE-027",
+  "title": "Account capability and optional consent preview read contracts for local GraphQL",
+  "authorizationRef": "Owner authorization 22 November 2026 queue planning",
+  "upstreamContracts": [
+    "packages/debt-free-foundation/src/index.ts",
+    "apps/debt-free-mobile/src/signed-out-account.ts",
+    "apps/debt-free-mobile/src/optional-consent.ts",
+    "apps/debt-free/src/app/public-config.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json"
+  ],
+  "executionBoundary": {
+    "mode": "local_synthetic_read_only_loopback",
+    "endpointPath": "/graphql",
+    "loopbackOnly": true,
+    "defaultBindAddress": "http://127.0.0.1:5089",
+    "maxRequestBodyBytes": 16384,
+    "mutationsAllowed": false,
+    "subscriptionsAllowed": false,
+    "liveAuthActive": false,
+    "persistenceActive": false,
+    "externalProvidersActive": false,
+    "humanGatesApproved": false,
+    "pendingHumanGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ]
+  },
+  "inspectedSources": [
+    "packages/debt-free-foundation/src/index.ts",
+    "apps/debt-free-mobile/src/signed-out-account.ts",
+    "apps/debt-free-mobile/src/optional-consent.ts",
+    "apps/debt-free/src/app/public-config.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+    "services/debt-free/src/DebtFree.Api/Program.cs",
+    "services/debt-free/src/DebtFree.Api/Query.cs",
+    "services/debt-free/src/DebtFree.Api/LocalOnlyHost.cs",
+    "services/debt-free/tests/DebtFree.Api.Tests/SchemaBoundaryTests.cs"
+  ],
+  "previewAccountCapabilities": {
+    "description": "Read-only declaration of signed-out synthetic account capabilities and native device limitations.",
+    "graphqlField": "previewAccountCapabilities",
+    "returnType": "PreviewAccountCapabilities!",
+    "capabilities": {
+      "sessionStatus": {
+        "graphqlType": "String!",
+        "value": "signed_out",
+        "description": "Truthful session state indicator for local synthetic preview."
+      },
+      "canSignIn": {
+        "graphqlType": "Boolean!",
+        "value": false,
+        "description": "Enforces that customer-facing controls cannot initiate authentication."
+      },
+      "authFlowAvailable": {
+        "graphqlType": "Boolean!",
+        "value": false,
+        "description": "Indicates that native system browser PKCE and server auth endpoints are unavailable."
+      },
+      "storageKind": {
+        "graphqlType": "String!",
+        "value": "memory_only",
+        "description": "Confirms storage is local memory-only without access to native OS secure storage."
+      },
+      "pkceReady": {
+        "graphqlType": "Boolean!",
+        "value": false,
+        "description": "Confirms native system-browser PKCE integration is pending G0-G5 delivery gates."
+      },
+      "osSecureStoreReady": {
+        "graphqlType": "Boolean!",
+        "value": false,
+        "description": "Confirms native device keychain/keystore encryption is pending G0-G5 delivery gates."
+      },
+      "pendingWiring": {
+        "graphqlType": "Boolean!",
+        "value": true,
+        "description": "Discloses that real service endpoints and device wiring remain pending."
+      }
+    },
+    "boundaryNotices": {
+      "panelTitle": "Native account capabilities",
+      "statusLabel": "Signed out · Local synthetic preview",
+      "sessionLabel": "No active session (session: null, token: null)",
+      "loginUnavailableMessage": "Real login is unavailable. Real service endpoints and device wiring are pending. No session or token was issued.",
+      "authFlowBlockedMessage": "System browser authflow is unavailable: native PKCE login and server endpoints are pending human gates.",
+      "storageLimitationMessage": "Storage is local memory-only. No tokens or credentials can be stored in native OS secure storage.",
+      "helpWiringNotice": "Real service endpoints and native device wiring (ASP.NET Core OpenIddict backend and system-browser PKCE) are pending delivery gates (G0-G5).",
+      "noCredentialStorageNotice": "Mock credential store has no credentials and cannot issue tokens."
+    },
+    "sessionExpiryNotices": {
+      "bannerTitle": "Session expired · Signed out",
+      "statusLabel": "Session expired · Signed out",
+      "expiryMessage": "Your preview session has expired. Sensitive preview selection has been cleared and signed-out status is restored.",
+      "noRevocationClaim": "Local preview only: no real logout, token revocation, or server-side session invalidation was performed. ASP.NET Core OpenIddict server and native PKCE remain pending delivery gates (G0-G5).",
+      "staleAsyncGuard": "Stale async data cannot reappear: in-flight loaders and cached responses have been cancelled and purged.",
+      "helpExpiryNotice": "Preview session expiry immediately clears sensitive fixture selection and in-memory drafts, aborts in-flight network simulation, and returns the screen to signed-out status without claiming server token revocation."
+    }
+  },
+  "previewConsentDisclosures": {
+    "description": "Read-only disclosure definitions for optional preview consent categories and synthetic notice behaviors.",
+    "graphqlField": "previewConsentDisclosures",
+    "returnType": "PreviewConsentDisclosures!",
+    "categories": [
+      {
+        "category": "analytics",
+        "label": "Analytics Preview",
+        "subtitle": "Allow simulated usage metrics. No telemetry or analytics providers are activated.",
+        "defaultState": false,
+        "isNonBlocking": true,
+        "storageScope": "memory_only",
+        "notice": "Fictional analytics usage metric preview intent (local memory only)",
+        "actionLabel": "Queue Analytics Preview Intent",
+        "accessibilityLabel": "Toggle analytics preview consent"
+      },
+      {
+        "category": "marketing",
+        "label": "Marketing Preview",
+        "subtitle": "Allow simulated educational announcements. No third-party marketing services are activated.",
+        "defaultState": false,
+        "isNonBlocking": true,
+        "storageScope": "memory_only",
+        "notice": "Fictional educational announcement preview intent (local memory only)",
+        "actionLabel": "Queue Marketing Preview Intent",
+        "accessibilityLabel": "Toggle marketing preview consent"
+      },
+      {
+        "category": "externalFinance",
+        "label": "External Finance Preview",
+        "subtitle": "Allow simulated external financial preview features. Toggling does not imply bank or account permission.",
+        "defaultState": false,
+        "isNonBlocking": true,
+        "storageScope": "memory_only",
+        "notice": "Fictional external finance sync preview intent (local memory only)",
+        "actionLabel": "Queue External Finance Preview Intent",
+        "accessibilityLabel": "Toggle external finance preview consent"
+      }
+    ],
+    "boundaryNotices": {
+      "toggleDoesNotImplyBankPermission": "Toggling optional consent does not imply bank or account permission. No external banking credentials or account authorizations are established.",
+      "decliningNeverBlocksBrowsing": "Declining optional consent never blocks local browsing. All preview sections and local calculators remain fully accessible.",
+      "noTelemetryActivated": "Local synthetic preview: no analytics, marketing, or external financial providers are activated.",
+      "defaultOffExplanation": "All optional preview controls default to Off. You can freely explore the preview without enabling any optional items.",
+      "withdrawalClearsLocalIntentOnly": "Withdrawing consent or resetting removes only app-owned fictional preview intents from local memory, without claiming backend deletion or server-side revocation.",
+      "actionBlockedConsentOff": "Synthetic optional action blocked: consent is Off. Navigation cannot re-enable denied consent."
+    }
+  },
+  "syntheticProvenanceAndSecurityInvariants": {
+    "immutableSyntheticProvenance": {
+      "isSynthetic": true,
+      "isVerifiedSource": false,
+      "provenanceStatus": "synthetic_preview",
+      "isReadOnlyPreview": true,
+      "notes": "Preview account and consent metadata are immutable and synthetic. No real customer identities, accounts, or consents are modeled."
+    },
+    "zeroSessionTokenIssuance": {
+      "enforced": true,
+      "session": null,
+      "token": null,
+      "allowBearerTokens": false,
+      "allowSessionCookies": false,
+      "allowJwtTokens": false,
+      "notes": "Server never issues or recognizes session tokens, bearer authorization headers, or session cookies in preview mode."
+    },
+    "zeroMutationTokens": {
+      "enforced": true,
+      "mutationsAllowed": false,
+      "subscriptionsAllowed": false,
+      "allowWriteTokens": false,
+      "csrfSessionElevation": false,
+      "notes": "Local GraphQL schema contains zero MutationType or SubscriptionType definitions. All mutation operations and state write tokens fail closed."
+    },
+    "forbiddenBankBrands": [
+      "hdfc",
+      "sbi",
+      "state bank of india",
+      "icici",
+      "axis bank",
+      "kotak",
+      "punjab national bank",
+      "bank of baroda",
+      "citibank",
+      "citi",
+      "chase",
+      "barclays",
+      "hsbc",
+      "wells fargo"
+    ],
+    "forbiddenCredentialTokens": [
+      "jwt_token",
+      "access_token",
+      "bearer ",
+      "password",
+      "secret_key"
+    ],
+    "preservedDeliveryGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "noHumanGateWaiver": true,
+    "gateNotes": "Local synthetic preview read contracts do not approve or waive G0-G5 human architecture, security, legal, source-rights, provider, financial, and release gates."
+  },
+  "graphqlSchemaDefinition": {
+    "types": [
+      "type PreviewAccountCapabilities {\n  sessionStatus: String!\n  canSignIn: Boolean!\n  authFlowAvailable: Boolean!\n  storageKind: String!\n  pkceReady: Boolean!\n  osSecureStoreReady: Boolean!\n  pendingWiring: Boolean!\n  boundaryNotices: AccountBoundaryNotices!\n}",
+      "type AccountBoundaryNotices {\n  panelTitle: String!\n  statusLabel: String!\n  sessionLabel: String!\n  loginUnavailableMessage: String!\n  authFlowBlockedMessage: String!\n  storageLimitationMessage: String!\n  helpWiringNotice: String!\n  noCredentialStorageNotice: String!\n}",
+      "type PreviewConsentDisclosures {\n  categories: [ConsentCategoryDisclosure!]!\n  boundaryNotices: ConsentBoundaryNotices!\n}",
+      "type ConsentCategoryDisclosure {\n  category: String!\n  label: String!\n  subtitle: String!\n  defaultState: Boolean!\n  isNonBlocking: Boolean!\n  storageScope: String!\n  notice: String!\n  actionLabel: String!\n  accessibilityLabel: String!\n}",
+      "type ConsentBoundaryNotices {\n  toggleDoesNotImplyBankPermission: String!\n  decliningNeverBlocksBrowsing: String!\n  noTelemetryActivated: String!\n  defaultOffExplanation: String!\n  withdrawalClearsLocalIntentOnly: String!\n  actionBlockedConsentOff: String!\n}"
+    ],
+    "queryExtensions": [
+      "extend type Query {\n  previewAccountCapabilities: PreviewAccountCapabilities!\n  previewConsentDisclosures: PreviewConsentDisclosures!\n}"
+    ]
+  },
+  "queryExamples": [
+    {
+      "name": "previewAccountCapabilitiesQuery",
+      "query": "query GetPreviewAccountCapabilities {\n  previewAccountCapabilities {\n    sessionStatus\n    canSignIn\n    authFlowAvailable\n    storageKind\n    pkceReady\n    osSecureStoreReady\n    pendingWiring\n    boundaryNotices {\n      panelTitle\n      statusLabel\n      sessionLabel\n      loginUnavailableMessage\n      authFlowBlockedMessage\n      storageLimitationMessage\n      helpWiringNotice\n      noCredentialStorageNotice\n    }\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewAccountCapabilities": {
+            "sessionStatus": "signed_out",
+            "canSignIn": false,
+            "authFlowAvailable": false,
+            "storageKind": "memory_only",
+            "pkceReady": false,
+            "osSecureStoreReady": false,
+            "pendingWiring": true,
+            "boundaryNotices": {
+              "panelTitle": "Native account capabilities",
+              "statusLabel": "Signed out · Local synthetic preview",
+              "sessionLabel": "No active session (session: null, token: null)",
+              "loginUnavailableMessage": "Real login is unavailable. Real service endpoints and device wiring are pending. No session or token was issued.",
+              "authFlowBlockedMessage": "System browser authflow is unavailable: native PKCE login and server endpoints are pending human gates.",
+              "storageLimitationMessage": "Storage is local memory-only. No tokens or credentials can be stored in native OS secure storage.",
+              "helpWiringNotice": "Real service endpoints and native device wiring (ASP.NET Core OpenIddict backend and system-browser PKCE) are pending delivery gates (G0-G5).",
+              "noCredentialStorageNotice": "Mock credential store has no credentials and cannot issue tokens."
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "previewConsentDisclosuresQuery",
+      "query": "query GetPreviewConsentDisclosures {\n  previewConsentDisclosures {\n    categories {\n      category\n      label\n      subtitle\n      defaultState\n      isNonBlocking\n      storageScope\n      notice\n    }\n    boundaryNotices {\n      toggleDoesNotImplyBankPermission\n      decliningNeverBlocksBrowsing\n      noTelemetryActivated\n      defaultOffExplanation\n      withdrawalClearsLocalIntentOnly\n      actionBlockedConsentOff\n    }\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewConsentDisclosures": {
+            "categories": [
+              {
+                "category": "analytics",
+                "label": "Analytics Preview",
+                "subtitle": "Allow simulated usage metrics. No telemetry or analytics providers are activated.",
+                "defaultState": false,
+                "isNonBlocking": true,
+                "storageScope": "memory_only",
+                "notice": "Fictional analytics usage metric preview intent (local memory only)"
+              },
+              {
+                "category": "marketing",
+                "label": "Marketing Preview",
+                "subtitle": "Allow simulated educational announcements. No third-party marketing services are activated.",
+                "defaultState": false,
+                "isNonBlocking": true,
+                "storageScope": "memory_only",
+                "notice": "Fictional educational announcement preview intent (local memory only)"
+              },
+              {
+                "category": "externalFinance",
+                "label": "External Finance Preview",
+                "subtitle": "Allow simulated external financial preview features. Toggling does not imply bank or account permission.",
+                "defaultState": false,
+                "isNonBlocking": true,
+                "storageScope": "memory_only",
+                "notice": "Fictional external finance sync preview intent (local memory only)"
+              }
+            ],
+            "boundaryNotices": {
+              "toggleDoesNotImplyBankPermission": "Toggling optional consent does not imply bank or account permission. No external banking credentials or account authorizations are established.",
+              "decliningNeverBlocksBrowsing": "Declining optional consent never blocks local browsing. All preview sections and local calculators remain fully accessible.",
+              "noTelemetryActivated": "Local synthetic preview: no analytics, marketing, or external financial providers are activated.",
+              "defaultOffExplanation": "All optional preview controls default to Off. You can freely explore the preview without enabling any optional items.",
+              "withdrawalClearsLocalIntentOnly": "Withdrawing consent or resetting removes only app-owned fictional preview intents from local memory, without claiming backend deletion or server-side revocation.",
+              "actionBlockedConsentOff": "Synthetic optional action blocked: consent is Off. Navigation cannot re-enable denied consent."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "clientParityMatrix": {
+    "webClient": {
+      "sourcePath": "apps/debt-free/src/app/public-config.ts",
+      "alignment": "Same-origin loopback API config; includes credentials='include' only on same-origin web; rejects external origins and remote secrets."
+    },
+    "mobileClient": {
+      "sourcePath": "apps/debt-free-mobile/src/signed-out-account.ts; apps/debt-free-mobile/src/optional-consent.ts",
+      "alignment": "Full parity with SIGNED_OUT_ACCOUNT_CAPABILITIES (canSignIn: false, authFlowAvailable: false, storageKind: 'memory_only', pkceReady: false, osSecureStoreReady: false, pendingWiring: true) and INITIAL_OPTIONAL_CONSENT (all false, default-off, non-blocking)."
+    },
+    "foundation": {
+      "sourcePath": "packages/debt-free-foundation/src/index.ts",
+      "alignment": "DEFAULT_CONSENT ({ analytics: false, marketing: false, externalFinance: false }) and createView() canSignIn: false alignment."
+    }
+  }
+}

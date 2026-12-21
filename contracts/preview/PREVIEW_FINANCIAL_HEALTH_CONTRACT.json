@@ -1,0 +1,509 @@
+{
+  "version": 1,
+  "contractId": "debt-free-preview-financial-health-contract-v1",
+  "story": "DF-BE-042",
+  "title": "DTI ratio and emergency safety buffer preview read contracts for local GraphQL",
+  "authorizationRef": "Owner authorization 22 November 2026 queue planning (DF-OPS-009)",
+  "predecessor": "DF-BE-041",
+  "planRef": "autopilot/projects/debt-free/backend/PREVIEW_FINANCIAL_HEALTH_PLAN.json",
+  "upstreamContracts": [
+    "packages/debt-free-foundation/src/index.ts",
+    "autopilot/projects/debt-free/frontend/DF-FE-022/ASSIGNMENT_PROMPT.md",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_DRAFT_AND_SUMMARY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_ACCOUNT_AND_CONSENT_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_LOCALES_AND_BOUNDARY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_PAYOFF_STRATEGIES_CONTRACT.json"
+  ],
+  "executionBoundary": {
+    "mode": "local_synthetic_read_only_loopback",
+    "endpointPath": "/graphql",
+    "loopbackOnly": true,
+    "defaultBindAddress": "http://127.0.0.1:5089",
+    "maxRequestBodyBytes": 16384,
+    "mutationsAllowed": false,
+    "subscriptionsAllowed": false,
+    "liveAuthActive": false,
+    "persistenceActive": false,
+    "externalProvidersActive": false,
+    "humanGatesApproved": false,
+    "pendingHumanGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "noRuntimeCSharpChanges": true,
+    "sliceNote": "This slice is a language-neutral JSON specification only. No C# runtime changes are introduced. Subsequent implementation slices (DF-BE-043..046) will wire domain records, pure BigInteger basis-point/paise evaluators, HotChocolate Query resolvers, and GraphQL parity tests against this contract."
+  },
+  "inspectedSources": [
+    "packages/debt-free-foundation/src/index.ts",
+    "autopilot/projects/debt-free/frontend/DF-FE-022/ASSIGNMENT_PROMPT.md",
+    "autopilot/projects/debt-free/backend/PREVIEW_ACCOUNT_AND_CONSENT_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_DRAFT_AND_SUMMARY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_LOCALES_AND_BOUNDARY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_PAYOFF_STRATEGIES_CONTRACT.json",
+    "services/debt-free/src/DebtFree.Api/Program.cs",
+    "services/debt-free/src/DebtFree.Api/Query.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewQueryValidation.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewPayoffStrategyRead.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewModels.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewAccountConsentModels.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewPayoffStrategyModels.cs",
+    "services/debt-free/src/DebtFree.Infrastructure/SyntheticPreviewPayoffSummaryRead.cs",
+    "services/debt-free/src/DebtFree.Infrastructure/SyntheticPreviewPaymentScheduleRead.cs",
+    "services/debt-free/tests/DebtFree.Api.Tests/SchemaBoundaryTests.cs",
+    "note: apps/debt-free/src/app/financial-health-indicator.ts is not yet present in this checkout; DF-FE-022/ASSIGNMENT_PROMPT.md, packages/debt-free-foundation/src/index.ts, and services/debt-free/ were inspected directly."
+  ],
+  "wireEncoding": {
+    "currency": {
+      "graphqlScalar": "String!",
+      "allowedValues": [
+        "INR"
+      ],
+      "defaultValue": "INR",
+      "notes": "Matches packages/debt-free-foundation OverviewSchema z.literal('INR') and DebtFree.Domain.PreviewContractConstants.DefaultCurrency."
+    },
+    "moneyPaise": {
+      "graphqlScalar": "String",
+      "nullable": true,
+      "inputPattern": "^(0|[1-9][0-9]{0,17})$",
+      "computedOutputPattern": "^(0|[1-9][0-9]{0,19})$",
+      "minDigits": 1,
+      "maxInputDigits": 18,
+      "maxInputValuePaise": "999999999999999999",
+      "numericJsonAllowed": false,
+      "binaryFloatAllowed": false,
+      "arbitraryPrecisionIntegerMath": true,
+      "missingValueRule": "Missing or undefined monetary inputs/outputs MUST serialize as JSON null, never coerced to 0 or \"0\". Explicit \"0\" represents a factual zero amount when the measurement itself is present.",
+      "notes": "All paise inputs validate strictly against ^(0|[1-9][0-9]{0,17})$. Computed buffer totals (targetBufferPaise, shortfallOrSurplusPaise, shortfallPaise, surplusPaise) use System.Numerics.BigInteger exact non-negative integer arithmetic (up to 20 digits for targetMonths up to 12). Binary floating-point types are strictly forbidden."
+    },
+    "basisPoints": {
+      "graphqlScalar": "Int",
+      "nullable": true,
+      "min": 0,
+      "max": 1000000,
+      "rounding": "half_up_integer_division",
+      "formula": "min(1000000, (monthlyObligationsPaise * 10000 + (monthlyIncomePaise / 2)) / monthlyIncomePaise) via System.Numerics.BigInteger",
+      "missingValueRule": "When monthlyIncomePaise is null or \"0\", or monthlyObligationsPaise is null, dtiBasisPoints MUST be null and band MUST be \"unavailable\".",
+      "notes": "100 bps = 1.00%. Healthy < 3600 bps (< 36.00%), Moderate 3600..4300 bps inclusive (36.00%..43.00%), Strained > 4300 bps (> 43.00%). Clamped at 1000000 bps (10000.00%) to prevent Int32 overflow on extreme synthetic ratios while remaining classified as strained."
+    },
+    "targetMonths": {
+      "graphqlScalar": "Int!",
+      "min": 1,
+      "max": 12,
+      "default": 3,
+      "notes": "Integer target emergency buffer horizon in months. Out-of-range values fail closed with INVALID_TARGET_MONTHS."
+    },
+    "coverageMonthsTenths": {
+      "graphqlScalar": "Int",
+      "nullable": true,
+      "min": 0,
+      "max": 12000,
+      "rounding": "half_up_integer_division",
+      "formula": "min(12000, (liquidReservePaise * 10 + (monthlyEssentialPaise / 2)) / monthlyEssentialPaise) via System.Numerics.BigInteger",
+      "missingValueRule": "When liquidReservePaise is null or monthlyEssentialPaise is null or \"0\", coverageMonthsTenths MUST be null and bufferStatus MUST be \"unavailable\".",
+      "notes": "Integer tenths of a month (e.g., 30 = 3.0 months, 15 = 1.5 months, 0 = 0.0 months when liquidReservePaise is \"0\" and monthlyEssentialPaise > 0). Clamped at 12000 tenths (1200.0 months) to avoid Int32 overflow."
+    }
+  },
+  "zeroVsMissingRules": {
+    "principle": "Zero (\"0\") is a factual measurement; null indicates missing or unavailable data. Missing inputs MUST stay unavailable and NEVER coerce to 0. Division by zero (monthlyIncomePaise=\"0\" for DTI, or monthlyEssentialPaise=\"0\" for emergency coverage) MUST resolve to unavailable with null computed metrics.",
+    "dtiZeroObligationsRule": "When monthlyIncomePaise > 0 and monthlyObligationsPaise == \"0\", dtiBasisPoints = 0, band = \"healthy\", isAvailable = true, provenanceStatus = \"synthetic_preview\".",
+    "dtiZeroIncomeRule": "When monthlyIncomePaise == \"0\", DTI ratio is undefined: dtiBasisPoints = null, band = \"unavailable\", isAvailable = false, unavailableReason = \"zero_income\", provenanceStatus = \"unavailable\".",
+    "dtiMissingInputRule": "When monthlyIncomePaise is null or monthlyObligationsPaise is null, dtiBasisPoints = null, band = \"unavailable\", isAvailable = false, unavailableReason = \"missing_inputs\", provenanceStatus = \"unavailable\".",
+    "bufferZeroReserveRule": "When liquidReservePaise == \"0\" and monthlyEssentialPaise > 0, targetBufferPaise = monthlyEssentialPaise * targetMonths, shortfallOrSurplusPaise = targetBufferPaise, shortfallPaise = targetBufferPaise, surplusPaise = \"0\", coverageMonthsTenths = 0, bufferStatus = \"shortfall\", isAvailable = true, provenanceStatus = \"synthetic_preview\".",
+    "bufferZeroEssentialsRule": "When monthlyEssentialPaise == \"0\", emergency coverage duration and target buffer cannot be derived: targetBufferPaise = null, shortfallOrSurplusPaise = null, shortfallPaise = null, surplusPaise = null, coverageMonthsTenths = null, bufferStatus = \"unavailable\", isAvailable = false, unavailableReason = \"zero_essential_expenses\", provenanceStatus = \"unavailable\".",
+    "bufferMissingInputRule": "When liquidReservePaise is null or monthlyEssentialPaise is null, all derived amounts and coverageMonthsTenths are null, bufferStatus = \"unavailable\", isAvailable = false, unavailableReason = \"missing_inputs\", provenanceStatus = \"unavailable\"."
+  },
+  "queries": {
+    "previewDtiReadiness": {
+      "description": "Read-only synthetic debt-to-income (DTI) ratio readiness query returning exact BigInteger basis-point classification into healthy (<3600 bps), moderate (3600..4300 bps), strained (>4300 bps), or unavailable bands.",
+      "graphqlField": "previewDtiReadiness",
+      "graphqlSignature": "previewDtiReadiness(scenario: String = \"sample_moderate\", monthlyIncomePaise: String = null, monthlyObligationsPaise: String = null): PreviewDtiReadinessResult!",
+      "returnType": "PreviewDtiReadinessResult!",
+      "arguments": {
+        "scenario": {
+          "type": "String",
+          "nullable": true,
+          "default": "sample_moderate",
+          "allowedValues": [
+            "sample_healthy",
+            "sample_moderate",
+            "sample_strained",
+            "zero_obligations",
+            "zero_income",
+            "missing_inputs"
+          ],
+          "description": "Deterministic synthetic scenario seed. Unknown values fail closed with INVALID_SCENARIO."
+        },
+        "monthlyIncomePaise": {
+          "type": "String",
+          "nullable": true,
+          "default": null,
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "description": "Optional non-negative integer paise override for gross/net monthly income seed. Null uses the selected scenario seed."
+        },
+        "monthlyObligationsPaise": {
+          "type": "String",
+          "nullable": true,
+          "default": null,
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "description": "Optional non-negative integer paise override for monthly obligation seed. Null uses the selected scenario seed."
+        }
+      },
+      "scenarioSeeds": {
+        "sample_healthy": {
+          "monthlyIncomePaise": "10000000",
+          "monthlyObligationsPaise": "2500000"
+        },
+        "sample_moderate": {
+          "monthlyIncomePaise": "10000000",
+          "monthlyObligationsPaise": "4000000"
+        },
+        "sample_strained": {
+          "monthlyIncomePaise": "10000000",
+          "monthlyObligationsPaise": "5200000"
+        },
+        "zero_obligations": {
+          "monthlyIncomePaise": "10000000",
+          "monthlyObligationsPaise": "0"
+        },
+        "zero_income": {
+          "monthlyIncomePaise": "0",
+          "monthlyObligationsPaise": "2500000"
+        },
+        "missing_inputs": {
+          "monthlyIncomePaise": null,
+          "monthlyObligationsPaise": null
+        }
+      },
+      "bandThresholds": {
+        "healthyMaxExclusiveBps": 3600,
+        "moderateMinInclusiveBps": 3600,
+        "moderateMaxInclusiveBps": 4300,
+        "strainedMinExclusiveBps": 4300,
+        "allowedBands": [
+          "unavailable",
+          "healthy",
+          "moderate",
+          "strained"
+        ],
+        "bandLabels": {
+          "unavailable": "Unavailable",
+          "healthy": "Healthy (< 36.00%)",
+          "moderate": "Moderate (36.00% - 43.00%)",
+          "strained": "Strained (> 43.00%)"
+        }
+      },
+      "resultFields": {
+        "currency": "String!",
+        "scenario": "String!",
+        "monthlyIncomePaise": "String",
+        "monthlyObligationsPaise": "String",
+        "dtiBasisPoints": "Int",
+        "band": "String!",
+        "bandLabel": "String!",
+        "isAvailable": "Boolean!",
+        "unavailableReason": "String",
+        "healthyThresholdBps": "Int!",
+        "moderateUpperThresholdBps": "Int!",
+        "isSynthetic": "Boolean!",
+        "isVerifiedSource": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "provenanceStatus": "String!",
+        "boundaryNotice": "String!",
+        "recommendationNotice": "String!"
+      }
+    },
+    "previewEmergencyBuffer": {
+      "description": "Read-only synthetic emergency safety buffer preview computing exact integer-paise target buffer, shortfall/surplus magnitude, and integer tenths of months of coverage.",
+      "graphqlField": "previewEmergencyBuffer",
+      "graphqlSignature": "previewEmergencyBuffer(scenario: String = \"sample_shortfall\", liquidReservePaise: String = null, monthlyEssentialPaise: String = null, targetMonths: Int = 3): PreviewEmergencyBufferResult!",
+      "returnType": "PreviewEmergencyBufferResult!",
+      "arguments": {
+        "scenario": {
+          "type": "String",
+          "nullable": true,
+          "default": "sample_shortfall",
+          "allowedValues": [
+            "sample_shortfall",
+            "sample_on_target",
+            "sample_surplus",
+            "zero_reserve",
+            "zero_essentials",
+            "missing_inputs"
+          ],
+          "description": "Deterministic synthetic scenario seed. Unknown values fail closed with INVALID_SCENARIO."
+        },
+        "liquidReservePaise": {
+          "type": "String",
+          "nullable": true,
+          "default": null,
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "description": "Optional non-negative integer paise override for synthetic liquid reserve. Null uses the selected scenario seed."
+        },
+        "monthlyEssentialPaise": {
+          "type": "String",
+          "nullable": true,
+          "default": null,
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "description": "Optional non-negative integer paise override for synthetic monthly essential expenses. Null uses the selected scenario seed."
+        },
+        "targetMonths": {
+          "type": "Int",
+          "nullable": true,
+          "default": 3,
+          "min": 1,
+          "max": 12,
+          "description": "Target emergency buffer horizon in months (1..12, default 3)."
+        }
+      },
+      "scenarioSeeds": {
+        "sample_shortfall": {
+          "liquidReservePaise": "4500000",
+          "monthlyEssentialPaise": "3000000"
+        },
+        "sample_on_target": {
+          "liquidReservePaise": "9000000",
+          "monthlyEssentialPaise": "3000000"
+        },
+        "sample_surplus": {
+          "liquidReservePaise": "15000000",
+          "monthlyEssentialPaise": "3000000"
+        },
+        "zero_reserve": {
+          "liquidReservePaise": "0",
+          "monthlyEssentialPaise": "3000000"
+        },
+        "zero_essentials": {
+          "liquidReservePaise": "4500000",
+          "monthlyEssentialPaise": "0"
+        },
+        "missing_inputs": {
+          "liquidReservePaise": null,
+          "monthlyEssentialPaise": null
+        }
+      },
+      "allowedBufferStatuses": [
+        "unavailable",
+        "shortfall",
+        "on_target",
+        "surplus"
+      ],
+      "statusLabels": {
+        "unavailable": "Unavailable",
+        "shortfall": "Shortfall below target",
+        "on_target": "On target",
+        "surplus": "Surplus above target"
+      },
+      "resultFields": {
+        "currency": "String!",
+        "scenario": "String!",
+        "targetMonths": "Int!",
+        "liquidReservePaise": "String",
+        "monthlyEssentialPaise": "String",
+        "targetBufferPaise": "String",
+        "shortfallOrSurplusPaise": "String",
+        "shortfallPaise": "String",
+        "surplusPaise": "String",
+        "coverageMonthsTenths": "Int",
+        "bufferStatus": "String!",
+        "statusLabel": "String!",
+        "isAvailable": "Boolean!",
+        "unavailableReason": "String",
+        "isSynthetic": "Boolean!",
+        "isVerifiedSource": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "provenanceStatus": "String!",
+        "boundaryNotice": "String!",
+        "recommendationNotice": "String!"
+      }
+    }
+  },
+  "validationErrorCodes": [
+    {
+      "code": "INVALID_SCENARIO",
+      "field": "scenario",
+      "message": "Scenario is not a supported preview scenario."
+    },
+    {
+      "code": "INVALID_PAISE_AMOUNT",
+      "field": "monthlyIncomePaise | monthlyObligationsPaise | liquidReservePaise | monthlyEssentialPaise",
+      "message": "Monetary value must be a non-negative integer paise string up to 18 digits without leading zeros or decimals."
+    },
+    {
+      "code": "INVALID_TARGET_MONTHS",
+      "field": "targetMonths",
+      "message": "Target months must be an integer between 1 and 12."
+    }
+  ],
+  "graphqlSchemaDefinition": {
+    "types": [
+      "type PreviewDtiReadinessResult {\n  currency: String!\n  scenario: String!\n  monthlyIncomePaise: String\n  monthlyObligationsPaise: String\n  dtiBasisPoints: Int\n  band: String!\n  bandLabel: String!\n  isAvailable: Boolean!\n  unavailableReason: String\n  healthyThresholdBps: Int!\n  moderateUpperThresholdBps: Int!\n  isSynthetic: Boolean!\n  isVerifiedSource: Boolean!\n  isReadOnlyPreview: Boolean!\n  provenanceStatus: String!\n  boundaryNotice: String!\n  recommendationNotice: String!\n}",
+      "type PreviewEmergencyBufferResult {\n  currency: String!\n  scenario: String!\n  targetMonths: Int!\n  liquidReservePaise: String\n  monthlyEssentialPaise: String\n  targetBufferPaise: String\n  shortfallOrSurplusPaise: String\n  shortfallPaise: String\n  surplusPaise: String\n  coverageMonthsTenths: Int\n  bufferStatus: String!\n  statusLabel: String!\n  isAvailable: Boolean!\n  unavailableReason: String\n  isSynthetic: Boolean!\n  isVerifiedSource: Boolean!\n  isReadOnlyPreview: Boolean!\n  provenanceStatus: String!\n  boundaryNotice: String!\n  recommendationNotice: String!\n}"
+    ],
+    "queryExtension": "extend type Query {\n  previewDtiReadiness(scenario: String = \"sample_moderate\", monthlyIncomePaise: String = null, monthlyObligationsPaise: String = null): PreviewDtiReadinessResult!\n  previewEmergencyBuffer(scenario: String = \"sample_shortfall\", liquidReservePaise: String = null, monthlyEssentialPaise: String = null, targetMonths: Int = 3): PreviewEmergencyBufferResult!\n}",
+    "schemaBoundaryNote": "All field, argument, and type names (previewDtiReadiness, previewEmergencyBuffer, monthlyIncomePaise, monthlyObligationsPaise, liquidReservePaise, monthlyEssentialPaise, targetBufferPaise, shortfallOrSurplusPaise, shortfallPaise, surplusPaise, coverageMonthsTenths, dtiBasisPoints, band, bufferStatus) avoid every token in SchemaBoundaryTests.ForbiddenSurfaceTokens. SchemaBoundaryTests.AssertIntrospectionSchemaMatchesBoundary expected object type and Query field lists must still be updated intentionally in DF-BE-044 and DF-BE-045 while keeping MutationType, SubscriptionType, auth, token, bank, and persistence surfaces strictly blocked."
+  },
+  "queryExamples": [
+    {
+      "name": "previewDtiReadinessDefaultModerateQuery",
+      "query": "query GetPreviewDtiReadiness {\n  previewDtiReadiness(scenario: \"sample_moderate\") {\n    currency\n    scenario\n    monthlyIncomePaise\n    monthlyObligationsPaise\n    dtiBasisPoints\n    band\n    bandLabel\n    isAvailable\n    unavailableReason\n    healthyThresholdBps\n    moderateUpperThresholdBps\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n    boundaryNotice\n    recommendationNotice\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewDtiReadiness": {
+            "currency": "INR",
+            "scenario": "sample_moderate",
+            "monthlyIncomePaise": "10000000",
+            "monthlyObligationsPaise": "4000000",
+            "dtiBasisPoints": 4000,
+            "band": "moderate",
+            "bandLabel": "Moderate (36.00% - 43.00%)",
+            "isAvailable": true,
+            "unavailableReason": null,
+            "healthyThresholdBps": 3600,
+            "moderateUpperThresholdBps": 4300,
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "synthetic_preview",
+            "boundaryNotice": "Synthetic financial health preview · Strictly illustrative local calculation · Not bank-verified and no financial advice or creditworthiness judgment is implied",
+            "recommendationNotice": "Illustrative synthetic ratio only. No lending decision, debt elimination promise, or personalized financial advice is implied."
+          }
+        }
+      }
+    },
+    {
+      "name": "previewDtiReadinessMissingInputsQuery",
+      "query": "query GetPreviewDtiReadinessUnavailable {\n  previewDtiReadiness(scenario: \"missing_inputs\") {\n    currency\n    scenario\n    monthlyIncomePaise\n    monthlyObligationsPaise\n    dtiBasisPoints\n    band\n    bandLabel\n    isAvailable\n    unavailableReason\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewDtiReadiness": {
+            "currency": "INR",
+            "scenario": "missing_inputs",
+            "monthlyIncomePaise": null,
+            "monthlyObligationsPaise": null,
+            "dtiBasisPoints": null,
+            "band": "unavailable",
+            "bandLabel": "Unavailable",
+            "isAvailable": false,
+            "unavailableReason": "missing_inputs",
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "unavailable"
+          }
+        }
+      }
+    },
+    {
+      "name": "previewEmergencyBufferDefaultShortfallQuery",
+      "query": "query GetPreviewEmergencyBuffer {\n  previewEmergencyBuffer(scenario: \"sample_shortfall\", targetMonths: 3) {\n    currency\n    scenario\n    targetMonths\n    liquidReservePaise\n    monthlyEssentialPaise\n    targetBufferPaise\n    shortfallOrSurplusPaise\n    shortfallPaise\n    surplusPaise\n    coverageMonthsTenths\n    bufferStatus\n    statusLabel\n    isAvailable\n    unavailableReason\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n    boundaryNotice\n    recommendationNotice\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewEmergencyBuffer": {
+            "currency": "INR",
+            "scenario": "sample_shortfall",
+            "targetMonths": 3,
+            "liquidReservePaise": "4500000",
+            "monthlyEssentialPaise": "3000000",
+            "targetBufferPaise": "9000000",
+            "shortfallOrSurplusPaise": "4500000",
+            "shortfallPaise": "4500000",
+            "surplusPaise": "0",
+            "coverageMonthsTenths": 15,
+            "bufferStatus": "shortfall",
+            "statusLabel": "Shortfall below target",
+            "isAvailable": true,
+            "unavailableReason": null,
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "synthetic_preview",
+            "boundaryNotice": "Synthetic financial health preview · Strictly illustrative local calculation · Not bank-verified and no financial advice or creditworthiness judgment is implied",
+            "recommendationNotice": "Illustrative synthetic buffer calculation only. No savings guarantee, lending recommendation, or personalized financial advice is implied."
+          }
+        }
+      }
+    }
+  ],
+  "syntheticProvenanceAndSecurityInvariants": {
+    "immutableSyntheticProvenance": {
+      "isSynthetic": true,
+      "isVerifiedSource": false,
+      "verificationStatus": "Not bank-verified",
+      "allowedProvenanceStatuses": [
+        "synthetic_preview",
+        "unavailable"
+      ],
+      "isReadOnlyPreview": true,
+      "notes": "All DTI readiness and emergency safety buffer previews operate exclusively on immutable in-memory synthetic seeds or caller-supplied synthetic preview inputs. No real customer income, expenses, reserves, or bank accounts are modeled."
+    },
+    "zeroSessionTokenIssuance": {
+      "enforced": true,
+      "session": null,
+      "token": null,
+      "allowBearerTokens": false,
+      "allowSessionCookies": false,
+      "allowJwtTokens": false,
+      "notes": "Server never issues or recognizes session tokens, bearer authorization headers, or session cookies in preview mode."
+    },
+    "zeroMutationTokens": {
+      "enforced": true,
+      "mutationsAllowed": false,
+      "subscriptionsAllowed": false,
+      "allowWriteTokens": false,
+      "csrfSessionElevation": false,
+      "notes": "Local GraphQL schema contains zero MutationType or SubscriptionType definitions. All mutation operations and state write tokens fail closed."
+    },
+    "forbiddenBankBrands": [
+      "hdfc",
+      "sbi",
+      "state bank of india",
+      "icici",
+      "axis bank",
+      "kotak",
+      "punjab national bank",
+      "bank of baroda",
+      "citibank",
+      "citi",
+      "chase",
+      "barclays",
+      "hsbc",
+      "wells fargo"
+    ],
+    "forbiddenCredentialTokens": [
+      "jwt_token",
+      "access_token",
+      "bearer ",
+      "password",
+      "secret_key"
+    ],
+    "forbiddenClaims": [
+      "No real bank brand names or institutional affiliation",
+      "No bank-verified claim on synthetic income, expense, reserve, or DTI figures",
+      "No coercion of missing/null or zero-denominator values to 0",
+      "No promise of debt elimination, creditworthiness approval, loan eligibility, or legal relief",
+      "No personalized financial advice or investment/savings recommendation",
+      "No floating-point or binary-float JSON serialization of paise amounts or ratios"
+    ],
+    "preservedDeliveryGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "noHumanGateWaiver": true,
+    "gateNotes": "Local synthetic preview financial health read contracts do not approve or waive G0-G5 human architecture, security, legal, source-rights, provider, financial, and release gates."
+  },
+  "knownGaps": [
+    "No C# domain records, application ports, infrastructure fixtures, or GraphQL query resolvers are introduced in this slice (DF-BE-042).",
+    "previewDtiReadiness and previewEmergencyBuffer GraphQL fields are not yet registered in services/debt-free/src/DebtFree.Api/Query.cs; DF-BE-043..046 will implement and verify them against this contract.",
+    "apps/debt-free/src/app/financial-health-indicator.ts is not yet present in this checkout; web client consumption remains separate (DF-FE-022).",
+    "G0-G5 delivery gates remain Pending and unchanged; no live financial data, provider feeds, persistence, or token issuance is active."
+  ]
+}

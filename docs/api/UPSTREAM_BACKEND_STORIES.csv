@@ -1,0 +1,52 @@
+Story ID,Status at upstream snapshot,Title
+DF-BE-001,Done,Audit the backend baseline and shared contract seams
+DF-BE-002,Done,Build a local synthetic read-only foundation endpoint
+DF-BE-003,Done,Verify backend authorization and contract rejection boundaries
+DF-BE-004,Done,Verify backend local integration and gated handoff
+DF-BE-005,Done,Assert structured GraphQL request failures and host recovery
+DF-BE-006,Done,Verify exact unavailable overview contract across GraphQL selections
+DF-BE-007,Done,Prove service failure redaction at the GraphQL HTTP boundary
+DF-BE-008,Done,Exercise GraphQL loopback startup shutdown and listener release
+DF-BE-009,Done,Preserve arbitrary-precision paise strings through the real GraphQL serializer
+DF-BE-010,Done,Verify non-null GraphQL date-time wire semantics using synthetic fixtures
+DF-BE-011,Done,Prove GraphQL operationName selects only the requested operation
+DF-BE-012,Done,Verify cross-origin requests never gain credentials or linked-account authority
+DF-BE-013,Done,Bound GraphQL request batching without executing unintended operations
+DF-BE-014,Done,Apply and verify a bounded local GraphQL request-body budget
+DF-BE-015,Done,Prove concurrent synthetic overview requests cannot leak cross-request state
+DF-BE-016,Done,Lock the current GraphQL schema to the implemented synthetic overview surface
+DF-BE-017,Done,"Reconcile web, mobile, and foundation preview contracts for the local Debt Free .NET GraphQL API"
+DF-BE-018,Done,Implement typed and bounded synthetic preview domain models and query validators
+DF-BE-019,Done,Serve bounded synthetic preview sources and provenance over local GraphQL
+DF-BE-020,Done,Serve bounded synthetic upcoming-due preview items over local GraphQL
+DF-BE-021,Done,Serve bounded synthetic activity timeline preview and prove cross-client contract parity
+DF-BE-022,Done,Reconcile synthetic draft-preview validation and payoff-summary read contracts for local GraphQL
+DF-BE-023,Done,Implement typed synthetic debt-entry draft and payoff-summary domain validators
+DF-BE-024,Done,Serve stateless synthetic debt-entry draft validation query over local GraphQL
+DF-BE-025,Done,Serve bounded synthetic payoff-summary and unavailable-projection disclosures over local GraphQL
+DF-BE-026,Done,Prove draft-validation and payoff-summary GraphQL parity and hostile-input rejection
+DF-BE-027,Done,Reconcile account capability and optional consent preview read contracts for local GraphQL
+DF-BE-028,Done,Implement typed synthetic account capability and consent disclosure domain models
+DF-BE-029,Done,Serve read-only account capability disclosures over local GraphQL
+DF-BE-030,Done,Serve read-only optional consent disclosure categories over local GraphQL
+DF-BE-031,Done,Prove account and consent disclosure GraphQL parity and schema boundary integrity
+DF-BE-032,Done,Reconcile multilingual preview locale and boundary disclosure read contracts for local GraphQL
+DF-BE-033,Done,Implement typed synthetic preview locale and boundary disclosure domain models
+DF-BE-034,Done,Serve read-only supported locales and localized boundary copy over local GraphQL
+DF-BE-035,Done,Serve read-only signed-out guest boundary and offline disclosure over local GraphQL
+DF-BE-036,Done,Prove locale and signed-out boundary GraphQL parity and schema boundary integrity
+DF-BE-037,Done,Reconcile payment schedule and payoff strategy preview read contracts for local GraphQL
+DF-BE-038,Done,Implement typed synthetic payment schedule and payoff strategy domain models
+DF-BE-039,Done,Serve read-only payment schedule and EMI installment previews over local GraphQL
+DF-BE-040,Done,Serve read-only payoff strategy comparisons and extra payment simulations over local GraphQL
+DF-BE-041,Done,"Prove payoff strategy GraphQL parity, mathematical invariant integrity, and schema boundaries"
+DF-BE-042,Done,Reconcile DTI ratio and emergency safety buffer preview read contracts for local GraphQL
+DF-BE-043,Done,Implement typed synthetic DTI ratio and emergency safety buffer domain models
+DF-BE-044,Done,Serve read-only DTI ratio band and obligation burden previews over local GraphQL
+DF-BE-045,Done,Serve read-only emergency fund safety buffer previews over local GraphQL
+DF-BE-046,Done,Prove DTI and emergency safety buffer GraphQL parity and schema boundary integrity
+DF-BE-047,Done,Reconcile lump-sum principal impact and consolidation breakeven preview read contracts for local GraphQL
+DF-BE-048,Done Candidate,Implement typed synthetic lump-sum impact and consolidation breakeven domain models and pure BigInteger evaluators
+DF-BE-049,To Do,Serve read-only previewLumpSumImpact query over local GraphQL with fail-closed validation
+DF-BE-050,To Do,Serve read-only previewConsolidationBreakeven query over local GraphQL with net cost delta and non-advice boundaries
+DF-BE-051,To Do,Prove lump-sum impact and consolidation breakeven GraphQL parity and schema boundary integrity

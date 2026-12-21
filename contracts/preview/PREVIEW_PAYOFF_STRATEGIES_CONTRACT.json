@@ -1,0 +1,586 @@
+{
+  "version": 1,
+  "contractId": "debt-free-preview-payoff-strategies-contract-v1",
+  "story": "DF-BE-037",
+  "title": "Payment schedule and payoff strategy preview read contracts for local GraphQL",
+  "authorizationRef": "Owner authorization 22 November 2026 queue planning (DF-OPS-007)",
+  "predecessor": "DF-BE-036",
+  "upstreamContracts": [
+    "packages/debt-free-foundation/src/index.ts",
+    "apps/debt-free-mobile/src/upcoming-due-preview.ts",
+    "apps/debt-free-mobile/src/sources-preview.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_DRAFT_AND_SUMMARY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_ACCOUNT_AND_CONSENT_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_LOCALES_AND_BOUNDARY_CONTRACT.json"
+  ],
+  "executionBoundary": {
+    "mode": "local_synthetic_read_only_loopback",
+    "endpointPath": "/graphql",
+    "loopbackOnly": true,
+    "defaultBindAddress": "http://127.0.0.1:5089",
+    "maxRequestBodyBytes": 16384,
+    "mutationsAllowed": false,
+    "subscriptionsAllowed": false,
+    "liveAuthActive": false,
+    "persistenceActive": false,
+    "externalProvidersActive": false,
+    "humanGatesApproved": false,
+    "pendingHumanGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "noRuntimeCSharpChanges": true,
+    "sliceNote": "This slice is a language-neutral JSON specification only. No C# runtime changes are introduced. Subsequent implementation slices (DF-BE-038..041) will wire domain records, pure integer-paise calculation readers, HotChocolate Query resolvers, and GraphQL parity tests against this contract."
+  },
+  "inspectedSources": [
+    "packages/debt-free-foundation/src/index.ts",
+    "apps/debt-free-mobile/src/upcoming-due-preview.ts",
+    "apps/debt-free-mobile/src/sources-preview.ts",
+    "autopilot/projects/debt-free/backend/PREVIEW_QUERY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_DRAFT_AND_SUMMARY_CONTRACT.json",
+    "autopilot/projects/debt-free/backend/PREVIEW_LOCALES_AND_BOUNDARY_CONTRACT.json",
+    "services/debt-free/src/DebtFree.Api/Program.cs",
+    "services/debt-free/src/DebtFree.Api/Query.cs",
+    "services/debt-free/src/DebtFree.Api/LocalOnlyHost.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewQueryValidation.cs",
+    "services/debt-free/src/DebtFree.Application/PreviewDraftValidation.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewModels.cs",
+    "services/debt-free/src/DebtFree.Domain/PreviewDraftModels.cs",
+    "services/debt-free/src/DebtFree.Infrastructure/SyntheticPreviewSourcesRead.cs",
+    "services/debt-free/src/DebtFree.Infrastructure/SyntheticPreviewPayoffSummaryRead.cs",
+    "services/debt-free/tests/DebtFree.Api.Tests/SchemaBoundaryTests.cs",
+    "note: apps/debt-free-mobile/src/payment-schedule-preview.ts is not present in this checkout; mobile upcoming-due and source previews plus foundation contracts were inspected directly."
+  ],
+  "wireEncoding": {
+    "currency": {
+      "graphqlScalar": "String!",
+      "allowedValues": [
+        "INR"
+      ],
+      "defaultValue": "INR",
+      "notes": "Matches packages/debt-free-foundation OverviewSchema z.literal('INR') and DebtFree.Domain.PreviewContractConstants.DefaultCurrency."
+    },
+    "moneyPaise": {
+      "graphqlScalar": "String!",
+      "pattern": "^(0|[1-9][0-9]{0,17})$",
+      "minDigits": 1,
+      "maxDigits": 18,
+      "maxValuePaise": "999999999999999999",
+      "numericJsonAllowed": false,
+      "binaryFloatAllowed": false,
+      "arbitraryPrecisionIntegerMath": true,
+      "notes": "All paise amounts (principalPaise, interestPaise, totalPaise, remainingBalancePaise, totalInterestPaise, totalPrincipalPaise, totalPaidPaise, interestDifferencePaise, totalInterestSavedPaise, extraMonthlyPaymentPaise) MUST be serialized as non-negative integer decimal strings matching ^(0|[1-9][0-9]{0,17})$ computed with arbitrary-precision integer arithmetic (System.Numerics.BigInteger). Binary floating-point types (float, double, decimal JSON numbers) are strictly forbidden."
+    },
+    "calendarDate": {
+      "graphqlScalar": "String!",
+      "format": "YYYY-MM-DD",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "yearRange": {
+        "min": 1900,
+        "max": 2100
+      },
+      "strictCalendarValidation": true,
+      "defaultReferenceDate": "2026-11-18",
+      "notes": "Deterministic calendar dates without timezone shifts. Rejected invalid dates include 2026-02-30, 2026-13-45, 2026/10/01, and empty strings."
+    },
+    "strategyIdentifier": {
+      "graphqlScalar": "String!",
+      "allowedValues": [
+        "snowball",
+        "avalanche"
+      ],
+      "defaultScheduleStrategy": "snowball",
+      "defaultSavingsStrategy": "avalanche",
+      "notes": "Case-sensitive canonical strategy identifiers. Unknown strategy strings fail closed with INVALID_STRATEGY."
+    },
+    "monthsCount": {
+      "graphqlScalar": "Int!",
+      "min": 0,
+      "max": 600,
+      "notes": "Non-negative integer month counts (payoffMonths, monthsDifference, monthsSaved, installmentNumber, installmentCount)."
+    }
+  },
+  "syntheticFixturePortfolio": {
+    "description": "Immutable in-memory synthetic debt seeds used for deterministic payment schedule, strategy comparison, and extra-payment savings calculations. Fictional test values only; zero real accounts or bank brands.",
+    "defaultReferenceDate": "2026-11-18",
+    "installmentDueDayOfMonth": 5,
+    "initialTotalPrincipalPaise": "14000000",
+    "baseMonthlyBudgetPaise": "1000000",
+    "debts": [
+      {
+        "id": "fixture-personal-micro",
+        "label": "Simulated Micro Loan (Fixture)",
+        "category": "Personal Loan",
+        "currency": "INR",
+        "balancePaise": "3000000",
+        "minimumDuePaise": "200000",
+        "annualRateBasisPoints": 1000,
+        "annualRateLabel": "10.0% p.a.",
+        "isSynthetic": true,
+        "isVerifiedSource": false
+      },
+      {
+        "id": "fixture-credit-card",
+        "label": "Simulated Credit Card Balance (Fixture)",
+        "category": "Unsecured Credit",
+        "currency": "INR",
+        "balancePaise": "5000000",
+        "minimumDuePaise": "300000",
+        "annualRateBasisPoints": 4200,
+        "annualRateLabel": "42.0% APR",
+        "isSynthetic": true,
+        "isVerifiedSource": false
+      },
+      {
+        "id": "fixture-consumer-line",
+        "label": "Simulated Consumer Line (Fixture)",
+        "category": "Consumer Line",
+        "currency": "INR",
+        "balancePaise": "6000000",
+        "minimumDuePaise": "500000",
+        "annualRateBasisPoints": 1600,
+        "annualRateLabel": "16.0% p.a.",
+        "isSynthetic": true,
+        "isVerifiedSource": false
+      }
+    ],
+    "integerAmortizationRules": {
+      "monthlyInterestFormula": "(balancePaise * annualRateBasisPoints + 60000) / 120000 using BigInteger integer floor division (half-up rounding in exact integer paise, zero floats).",
+      "monthlyBudgetFormula": "sum(initialMinimumDuePaise) + extraMonthlyPaymentPaise; freed minimums from settled synthetic debts roll into the active target debt.",
+      "allocationOrder": [
+        "1. Compute monthly interestPaise for each debt with remaining balance > 0.",
+        "2. Apply up to minimumDuePaise (capped at balancePaise + interestPaise) to each active debt, paying accrued interest first and principal second.",
+        "3. Sort active debts by strategy: snowball = ascending balancePaise, descending annualRateBasisPoints, ordinal id; avalanche = descending annualRateBasisPoints, ascending balancePaise, ordinal id.",
+        "4. Apply remaining monthly budget across sorted active debts (unpaid monthly interest first, then remaining principal) until budget is 0 or all debts reach 0.",
+        "5. Advance dueDate by 1 calendar month on day 5 starting from the month immediately following referenceDate."
+      ],
+      "conservationInvariants": [
+        "For every installment: totalPaise == principalPaise + interestPaise.",
+        "For every installment i > 1: prev.remainingBalancePaise - installment.principalPaise == installment.remainingBalancePaise.",
+        "Final installment: remainingBalancePaise == \"0\".",
+        "Across full unpaginated schedule: sum(principalPaise) == initialTotalPrincipalPaise == \"14000000\".",
+        "Across full unpaginated schedule: sum(interestPaise) == totalInterestPaise.",
+        "Across full unpaginated schedule: sum(totalPaise) == totalPaidPaise == totalPrincipalPaise + totalInterestPaise."
+      ]
+    }
+  },
+  "queries": {
+    "previewPaymentSchedule": {
+      "description": "Read-only synthetic payment schedule query returning ordered monthly installments with exact integer-paise principal, interest, total payment, and remaining balance.",
+      "graphqlField": "previewPaymentSchedule",
+      "graphqlSignature": "previewPaymentSchedule(strategy: String = \"snowball\", extraMonthlyPaymentPaise: String = \"0\", limit: Int = 24, offset: Int = 0, referenceDate: String = \"2026-11-18\"): PreviewPaymentScheduleResult!",
+      "returnType": "PreviewPaymentScheduleResult!",
+      "arguments": {
+        "strategy": {
+          "type": "String",
+          "nullable": true,
+          "default": "snowball",
+          "allowedValues": [
+            "snowball",
+            "avalanche"
+          ],
+          "description": "Synthetic ordering strategy ('snowball' lowest balance first, or 'avalanche' highest APR first)."
+        },
+        "extraMonthlyPaymentPaise": {
+          "type": "String",
+          "nullable": true,
+          "default": "0",
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "maxValuePaise": "999999999999999999",
+          "description": "Optional non-negative extra monthly payment in integer paise string. Rejects floats, negatives, leading zeros, and non-numeric values."
+        },
+        "limit": {
+          "type": "Int",
+          "nullable": true,
+          "default": 24,
+          "min": 1,
+          "max": 120,
+          "description": "Maximum number of installment items to return in this page."
+        },
+        "offset": {
+          "type": "Int",
+          "nullable": true,
+          "default": 0,
+          "min": 0,
+          "max": 1000,
+          "description": "Zero-based offset into the ordered installment array."
+        },
+        "referenceDate": {
+          "type": "String",
+          "nullable": true,
+          "default": "2026-11-18",
+          "description": "Deterministic YYYY-MM-DD reference date; installment 1 falls on the 5th of the following month."
+        }
+      },
+      "installmentFields": {
+        "installmentNumber": "Int!",
+        "dueDate": "String!",
+        "principalPaise": "String!",
+        "interestPaise": "String!",
+        "totalPaise": "String!",
+        "remainingBalancePaise": "String!"
+      },
+      "resultFields": {
+        "currency": "String!",
+        "strategy": "String!",
+        "extraMonthlyPaymentPaise": "String!",
+        "referenceDate": "String!",
+        "installments": "[PaymentScheduleInstallment!]!",
+        "installmentCount": "Int!",
+        "totalCount": "Int!",
+        "limit": "Int!",
+        "offset": "Int!",
+        "hasMore": "Boolean!",
+        "totalPrincipalPaise": "String!",
+        "totalInterestPaise": "String!",
+        "totalPaidPaise": "String!",
+        "debtFreeDate": "String!",
+        "isSynthetic": "Boolean!",
+        "isVerifiedSource": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "provenanceStatus": "String!",
+        "boundaryNotice": "String!",
+        "recommendationNotice": "String!"
+      }
+    },
+    "previewPayoffStrategies": {
+      "description": "Read-only side-by-side synthetic payoff strategy comparison contrasting snowball (lowest balance first) and avalanche (highest APR first) metrics without making financial recommendations.",
+      "graphqlField": "previewPayoffStrategies",
+      "graphqlSignature": "previewPayoffStrategies(extraMonthlyPaymentPaise: String = \"0\", referenceDate: String = \"2026-11-18\"): PreviewPayoffStrategiesResult!",
+      "returnType": "PreviewPayoffStrategiesResult!",
+      "arguments": {
+        "extraMonthlyPaymentPaise": {
+          "type": "String",
+          "nullable": true,
+          "default": "0",
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "maxValuePaise": "999999999999999999",
+          "description": "Optional non-negative extra monthly payment in integer paise string applied identically to both strategies."
+        },
+        "referenceDate": {
+          "type": "String",
+          "nullable": true,
+          "default": "2026-11-18",
+          "description": "Deterministic YYYY-MM-DD reference date for computing debtFreeDate."
+        }
+      },
+      "outcomeFields": {
+        "strategy": "String!",
+        "orderingRule": "String!",
+        "payoffMonths": "Int!",
+        "totalInterestPaise": "String!",
+        "totalPrincipalPaise": "String!",
+        "totalPaidPaise": "String!",
+        "debtFreeDate": "String!"
+      },
+      "resultFields": {
+        "currency": "String!",
+        "referenceDate": "String!",
+        "extraMonthlyPaymentPaise": "String!",
+        "snowball": "PayoffStrategyOutcome!",
+        "avalanche": "PayoffStrategyOutcome!",
+        "interestDifferencePaise": "String!",
+        "monthsDifference": "Int!",
+        "isSynthetic": "Boolean!",
+        "isVerifiedSource": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "provenanceStatus": "String!",
+        "boundaryNotice": "String!",
+        "recommendationNotice": "String!"
+      }
+    },
+    "previewInterestSavings": {
+      "description": "Read-only simulation comparing baseline (extraMonthlyPaymentPaise=\"0\") against an extra monthly payment amount for the selected synthetic strategy, returning exact totalInterestSavedPaise and monthsSaved.",
+      "graphqlField": "previewInterestSavings",
+      "graphqlSignature": "previewInterestSavings(extraMonthlyPaymentPaise: String = \"0\", strategy: String = \"avalanche\", referenceDate: String = \"2026-11-18\"): PreviewInterestSavingsResult!",
+      "returnType": "PreviewInterestSavingsResult!",
+      "arguments": {
+        "extraMonthlyPaymentPaise": {
+          "type": "String",
+          "nullable": true,
+          "default": "0",
+          "pattern": "^(0|[1-9][0-9]{0,17})$",
+          "maxValuePaise": "999999999999999999",
+          "description": "Non-negative extra monthly payment input in integer paise string. Zero returns totalInterestSavedPaise=\"0\" and monthsSaved=0."
+        },
+        "strategy": {
+          "type": "String",
+          "nullable": true,
+          "default": "avalanche",
+          "allowedValues": [
+            "snowball",
+            "avalanche"
+          ],
+          "description": "Synthetic ordering strategy to simulate."
+        },
+        "referenceDate": {
+          "type": "String",
+          "nullable": true,
+          "default": "2026-11-18",
+          "description": "Deterministic YYYY-MM-DD reference date for baseline and accelerated debtFreeDate."
+        }
+      },
+      "resultFields": {
+        "currency": "String!",
+        "strategy": "String!",
+        "referenceDate": "String!",
+        "extraMonthlyPaymentPaise": "String!",
+        "baselinePayoffMonths": "Int!",
+        "baselineTotalInterestPaise": "String!",
+        "baselineDebtFreeDate": "String!",
+        "acceleratedPayoffMonths": "Int!",
+        "acceleratedTotalInterestPaise": "String!",
+        "acceleratedDebtFreeDate": "String!",
+        "totalInterestSavedPaise": "String!",
+        "monthsSaved": "Int!",
+        "isSynthetic": "Boolean!",
+        "isVerifiedSource": "Boolean!",
+        "isReadOnlyPreview": "Boolean!",
+        "provenanceStatus": "String!",
+        "boundaryNotice": "String!",
+        "recommendationNotice": "String!"
+      }
+    }
+  },
+  "validationErrorCodes": [
+    {
+      "code": "INVALID_STRATEGY",
+      "field": "strategy",
+      "message": "Strategy must be one of: snowball, avalanche."
+    },
+    {
+      "code": "INVALID_PAISE_AMOUNT",
+      "field": "extraMonthlyPaymentPaise",
+      "message": "Monetary value must be a non-negative integer paise string up to 18 digits without leading zeros or decimals."
+    },
+    {
+      "code": "INVALID_CALENDAR_DATE",
+      "field": "referenceDate",
+      "message": "Reference date must be a valid calendar date in YYYY-MM-DD format (year 1900..2100)."
+    },
+    {
+      "code": "INVALID_LIMIT",
+      "field": "limit",
+      "message": "Limit must be between 1 and 120."
+    },
+    {
+      "code": "INVALID_OFFSET",
+      "field": "offset",
+      "message": "Offset must be between 0 and 1000."
+    }
+  ],
+  "graphqlSchemaDefinition": {
+    "types": [
+      "type PaymentScheduleInstallment {\n  installmentNumber: Int!\n  dueDate: String!\n  principalPaise: String!\n  interestPaise: String!\n  totalPaise: String!\n  remainingBalancePaise: String!\n}",
+      "type PreviewPaymentScheduleResult {\n  currency: String!\n  strategy: String!\n  extraMonthlyPaymentPaise: String!\n  referenceDate: String!\n  installments: [PaymentScheduleInstallment!]!\n  installmentCount: Int!\n  totalCount: Int!\n  limit: Int!\n  offset: Int!\n  hasMore: Boolean!\n  totalPrincipalPaise: String!\n  totalInterestPaise: String!\n  totalPaidPaise: String!\n  debtFreeDate: String!\n  isSynthetic: Boolean!\n  isVerifiedSource: Boolean!\n  isReadOnlyPreview: Boolean!\n  provenanceStatus: String!\n  boundaryNotice: String!\n  recommendationNotice: String!\n}",
+      "type PayoffStrategyOutcome {\n  strategy: String!\n  orderingRule: String!\n  payoffMonths: Int!\n  totalInterestPaise: String!\n  totalPrincipalPaise: String!\n  totalPaidPaise: String!\n  debtFreeDate: String!\n}",
+      "type PreviewPayoffStrategiesResult {\n  currency: String!\n  referenceDate: String!\n  extraMonthlyPaymentPaise: String!\n  snowball: PayoffStrategyOutcome!\n  avalanche: PayoffStrategyOutcome!\n  interestDifferencePaise: String!\n  monthsDifference: Int!\n  isSynthetic: Boolean!\n  isVerifiedSource: Boolean!\n  isReadOnlyPreview: Boolean!\n  provenanceStatus: String!\n  boundaryNotice: String!\n  recommendationNotice: String!\n}",
+      "type PreviewInterestSavingsResult {\n  currency: String!\n  strategy: String!\n  referenceDate: String!\n  extraMonthlyPaymentPaise: String!\n  baselinePayoffMonths: Int!\n  baselineTotalInterestPaise: String!\n  baselineDebtFreeDate: String!\n  acceleratedPayoffMonths: Int!\n  acceleratedTotalInterestPaise: String!\n  acceleratedDebtFreeDate: String!\n  totalInterestSavedPaise: String!\n  monthsSaved: Int!\n  isSynthetic: Boolean!\n  isVerifiedSource: Boolean!\n  isReadOnlyPreview: Boolean!\n  provenanceStatus: String!\n  boundaryNotice: String!\n  recommendationNotice: String!\n}"
+    ],
+    "queryExtension": "extend type Query {\n  previewPaymentSchedule(strategy: String = \"snowball\", extraMonthlyPaymentPaise: String = \"0\", limit: Int = 24, offset: Int = 0, referenceDate: String = \"2026-11-18\"): PreviewPaymentScheduleResult!\n  previewPayoffStrategies(extraMonthlyPaymentPaise: String = \"0\", referenceDate: String = \"2026-11-18\"): PreviewPayoffStrategiesResult!\n  previewInterestSavings(extraMonthlyPaymentPaise: String = \"0\", strategy: String = \"avalanche\", referenceDate: String = \"2026-11-18\"): PreviewInterestSavingsResult!\n}",
+    "schemaBoundaryNote": "Query field names previewPaymentSchedule, previewPayoffStrategies, and previewInterestSavings and their return types contain boundary substrings ('payment', 'pay', 'schedule') and must be explicitly added to ApprovedQueryFields in SchemaBoundaryTests.cs during DF-BE-039 and DF-BE-040 while keeping all mutations, subscriptions, auth, bank, and token surfaces blocked."
+  },
+  "queryExamples": [
+    {
+      "name": "previewPaymentScheduleQuery",
+      "query": "query GetPreviewPaymentSchedule {\n  previewPaymentSchedule(strategy: \"snowball\", extraMonthlyPaymentPaise: \"0\", limit: 3, offset: 0, referenceDate: \"2026-11-18\") {\n    currency\n    strategy\n    extraMonthlyPaymentPaise\n    referenceDate\n    installmentCount\n    totalCount\n    limit\n    offset\n    hasMore\n    totalPrincipalPaise\n    totalInterestPaise\n    totalPaidPaise\n    debtFreeDate\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n    boundaryNotice\n    recommendationNotice\n    installments {\n      installmentNumber\n      dueDate\n      principalPaise\n      interestPaise\n      totalPaise\n      remainingBalancePaise\n    }\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewPaymentSchedule": {
+            "currency": "INR",
+            "strategy": "snowball",
+            "extraMonthlyPaymentPaise": "0",
+            "referenceDate": "2026-11-18",
+            "installmentCount": 3,
+            "totalCount": 17,
+            "limit": 3,
+            "offset": 0,
+            "hasMore": true,
+            "totalPrincipalPaise": "14000000",
+            "totalInterestPaise": "2981930",
+            "totalPaidPaise": "16981930",
+            "debtFreeDate": "2028-04-05",
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "synthetic_preview",
+            "boundaryNotice": "Synthetic payoff preview · Strictly illustrative local simulation · Not bank-verified and no financial recommendation or debt elimination promise is implied",
+            "recommendationNotice": "Illustrative synthetic comparison only. No debt elimination promise, repayment advice, or financial recommendation is implied.",
+            "installments": [
+              {
+                "installmentNumber": 1,
+                "dueDate": "2026-12-05",
+                "principalPaise": "720000",
+                "interestPaise": "280000",
+                "totalPaise": "1000000",
+                "remainingBalancePaise": "13280000"
+              },
+              {
+                "installmentNumber": 2,
+                "dueDate": "2027-01-05",
+                "principalPaise": "731433",
+                "interestPaise": "268567",
+                "totalPaise": "1000000",
+                "remainingBalancePaise": "12548567"
+              },
+              {
+                "installmentNumber": 3,
+                "dueDate": "2027-02-05",
+                "principalPaise": "743107",
+                "interestPaise": "256893",
+                "totalPaise": "1000000",
+                "remainingBalancePaise": "11805460"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "previewPayoffStrategiesQuery",
+      "query": "query GetPreviewPayoffStrategies {\n  previewPayoffStrategies(extraMonthlyPaymentPaise: \"0\", referenceDate: \"2026-11-18\") {\n    currency\n    referenceDate\n    extraMonthlyPaymentPaise\n    interestDifferencePaise\n    monthsDifference\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n    boundaryNotice\n    recommendationNotice\n    snowball {\n      strategy\n      orderingRule\n      payoffMonths\n      totalInterestPaise\n      totalPrincipalPaise\n      totalPaidPaise\n      debtFreeDate\n    }\n    avalanche {\n      strategy\n      orderingRule\n      payoffMonths\n      totalInterestPaise\n      totalPrincipalPaise\n      totalPaidPaise\n      debtFreeDate\n    }\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewPayoffStrategies": {
+            "currency": "INR",
+            "referenceDate": "2026-11-18",
+            "extraMonthlyPaymentPaise": "0",
+            "interestDifferencePaise": "18237",
+            "monthsDifference": 0,
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "synthetic_preview",
+            "boundaryNotice": "Synthetic payoff preview · Strictly illustrative local simulation · Not bank-verified and no financial recommendation or debt elimination promise is implied",
+            "recommendationNotice": "Illustrative synthetic comparison only. No debt elimination promise, repayment advice, or financial recommendation is implied.",
+            "snowball": {
+              "strategy": "snowball",
+              "orderingRule": "lowest_balance_first",
+              "payoffMonths": 17,
+              "totalInterestPaise": "2981930",
+              "totalPrincipalPaise": "14000000",
+              "totalPaidPaise": "16981930",
+              "debtFreeDate": "2028-04-05"
+            },
+            "avalanche": {
+              "strategy": "avalanche",
+              "orderingRule": "highest_apr_first",
+              "payoffMonths": 17,
+              "totalInterestPaise": "2963693",
+              "totalPrincipalPaise": "14000000",
+              "totalPaidPaise": "16963693",
+              "debtFreeDate": "2028-04-05"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "previewInterestSavingsQuery",
+      "query": "query GetPreviewInterestSavings {\n  previewInterestSavings(extraMonthlyPaymentPaise: \"500000\", strategy: \"avalanche\", referenceDate: \"2026-11-18\") {\n    currency\n    strategy\n    referenceDate\n    extraMonthlyPaymentPaise\n    baselinePayoffMonths\n    baselineTotalInterestPaise\n    baselineDebtFreeDate\n    acceleratedPayoffMonths\n    acceleratedTotalInterestPaise\n    acceleratedDebtFreeDate\n    totalInterestSavedPaise\n    monthsSaved\n    isSynthetic\n    isVerifiedSource\n    isReadOnlyPreview\n    provenanceStatus\n    boundaryNotice\n    recommendationNotice\n  }\n}",
+      "expectedResponse": {
+        "data": {
+          "previewInterestSavings": {
+            "currency": "INR",
+            "strategy": "avalanche",
+            "referenceDate": "2026-11-18",
+            "extraMonthlyPaymentPaise": "500000",
+            "baselinePayoffMonths": 17,
+            "baselineTotalInterestPaise": "2963693",
+            "baselineDebtFreeDate": "2028-04-05",
+            "acceleratedPayoffMonths": 11,
+            "acceleratedTotalInterestPaise": "1439739",
+            "acceleratedDebtFreeDate": "2027-10-05",
+            "totalInterestSavedPaise": "1523954",
+            "monthsSaved": 6,
+            "isSynthetic": true,
+            "isVerifiedSource": false,
+            "isReadOnlyPreview": true,
+            "provenanceStatus": "synthetic_preview",
+            "boundaryNotice": "Synthetic payoff preview · Strictly illustrative local simulation · Not bank-verified and no financial recommendation or debt elimination promise is implied",
+            "recommendationNotice": "Illustrative synthetic comparison only. No debt elimination promise, repayment advice, or financial recommendation is implied."
+          }
+        }
+      }
+    }
+  ],
+  "syntheticProvenanceAndSecurityInvariants": {
+    "immutableSyntheticProvenance": {
+      "isSynthetic": true,
+      "isVerifiedSource": false,
+      "verificationStatus": "Not bank-verified",
+      "provenanceStatus": "synthetic_preview",
+      "isReadOnlyPreview": true,
+      "notes": "All payoff schedules, strategy metrics, and savings simulations operate exclusively on immutable in-memory synthetic fixtures. No real customer debts, bank accounts, or external providers are modeled."
+    },
+    "zeroSessionTokenIssuance": {
+      "enforced": true,
+      "session": null,
+      "token": null,
+      "allowBearerTokens": false,
+      "allowSessionCookies": false,
+      "allowJwtTokens": false,
+      "notes": "Server never issues or recognizes session tokens, bearer authorization headers, or session cookies in preview mode."
+    },
+    "zeroMutationTokens": {
+      "enforced": true,
+      "mutationsAllowed": false,
+      "subscriptionsAllowed": false,
+      "allowWriteTokens": false,
+      "csrfSessionElevation": false,
+      "notes": "Local GraphQL schema contains zero MutationType or SubscriptionType definitions. All mutation operations and state write tokens fail closed."
+    },
+    "forbiddenBankBrands": [
+      "hdfc",
+      "sbi",
+      "state bank of india",
+      "icici",
+      "axis bank",
+      "kotak",
+      "punjab national bank",
+      "bank of baroda",
+      "citibank",
+      "citi",
+      "chase",
+      "barclays",
+      "hsbc",
+      "wells fargo"
+    ],
+    "forbiddenCredentialTokens": [
+      "jwt_token",
+      "access_token",
+      "bearer ",
+      "password",
+      "secret_key"
+    ],
+    "forbiddenClaims": [
+      "No real bank brand names or institutional affiliation",
+      "No bank-verified claim on synthetic payoff schedules or strategy comparisons",
+      "No promise of debt elimination, debt reduction, credit repair, or legal relief",
+      "No personalized financial advice or repayment recommendation",
+      "No floating-point or binary-float JSON serialization of paise amounts",
+      "No real payment execution, auto-debit, UPI, NEFT, RTGS, or IMPS scheduling"
+    ],
+    "preservedDeliveryGates": [
+      "G0",
+      "G1",
+      "G2",
+      "G3",
+      "G4",
+      "G5"
+    ],
+    "noHumanGateWaiver": true,
+    "gateNotes": "Local synthetic preview payoff strategy and schedule read contracts do not approve or waive G0-G5 human architecture, security, legal, source-rights, provider, financial, and release gates."
+  },
+  "knownGaps": [
+    "No C# domain records, application ports, infrastructure fixtures, or GraphQL query resolvers are introduced in this slice (DF-BE-037).",
+    "previewPaymentSchedule, previewPayoffStrategies, and previewInterestSavings GraphQL fields are not yet registered in services/debt-free/src/DebtFree.Api/Query.cs; DF-BE-038..041 will implement and verify them against this contract.",
+    "apps/debt-free-mobile/src/payment-schedule-preview.ts is not present in this checkout; mobile/web client wiring remains separate.",
+    "G0-G5 delivery gates remain Pending and unchanged; no live financial data, provider feeds, persistence, or payment scheduling is active."
+  ]
+}
