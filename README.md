@@ -28,3 +28,7 @@ Runtime source code, tests, SQL migrations, installed servers, SMS contract, app
 
 ## Focused-test discovery guardrail
 Small agents must use test method/class names containing the canonical story id without the hyphen (e.g. `DF0476`) or assign an equivalent supported test trait and adjust commands in reviewed ADR. A `dotnet test --filter ...` invocation reporting **zero matching tests is NOT a pass**. For TS tests, use the actual repo's pinned test runner; flags in package examples are illustrative until project manifests are inspected. Record test discovery count and actual failures/successes. Human gate signoff is mandatory for infrastructure, provider, legal and release tickets.
+
+## Standalone CI
+
+The hosted .NET contract gate restores, builds and runs the real xUnit suite on PRs and main pushes. It rejects zero discovered tests, skipped tests and failures. The current synthetic API has no SQL migration or production deployment; add isolated SQL integration and migration validation before introducing persistence. Hosted runner admission failures are infrastructure failures, not test success.

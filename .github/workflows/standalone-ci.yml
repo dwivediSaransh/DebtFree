@@ -1,0 +1,51 @@
+name: DebtFree standalone CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: DebtFree standalone backend contract gate
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: |
+            10.0.401
+            11.0.101
+      - name: Restore and build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((dotnet --version) -ne '11.0.101') { throw 'Unexpected SDK' }
+          dotnet restore DebtFree.sln
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build DebtFree.sln --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Full xUnit suite and discovery verification
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet test tests/DebtFree.Api.Tests/DebtFree.Api.Tests.csproj --no-build --no-restore --results-directory "$env:RUNNER_TEMP/debtfree-results" --logger "trx;LogFileName=contracts.trx"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          [xml]$report = Get-Content "$env:RUNNER_TEMP/debtfree-results/contracts.trx" -Raw
+          $counts = $report.TestRun.ResultSummary.Counters
+          if ([int]$counts.total -lt 1 -or [int]$counts.passed -lt 1 -or [int]$counts.failed -ne 0 -or [int]$counts.notExecuted -ne 0 -or [int]$counts.total -ne [int]$counts.passed) {
+            throw 'Expected a nonempty, fully executed passing test suite'
+          }
+          Write-Host "Verified $($counts.passed) passing tests"
