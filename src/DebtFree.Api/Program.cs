@@ -19,7 +19,8 @@ builder.Services.AddSingleton<IPreviewDtiReadinessRead, SyntheticPreviewDtiReadi
 builder.Services.AddSingleton<IPreviewEmergencyBufferRead, SyntheticPreviewEmergencyBufferRead>();
 builder.Services
     .AddGraphQLServer(maxAllowedRequestSize: LocalOnlyHost.MaxRequestBodyBytes)
-    .AddQueryType<Query>();
+    .AddQueryType<Query>()
+    .InitializeOnStartup();
 
 var app = builder.Build();
 app.MapGraphQL();
