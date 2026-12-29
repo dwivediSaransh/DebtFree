@@ -32,3 +32,7 @@ Small agents must use test method/class names containing the canonical story id 
 ## Standalone CI
 
 The hosted .NET contract gate restores, builds and runs the real xUnit suite on PRs and main pushes. It rejects zero discovered tests, skipped tests and failures. The current synthetic API has no SQL migration or production deployment; add isolated SQL integration and migration validation before introducing persistence. Hosted runner admission failures are infrastructure failures, not test success.
+
+## Current toolchain candidate — DF-BE-052
+
+The active standalone solution now targets `net11.0` with SDK `11.0.101` and runtime `11.0.1`. This local migration does not deploy production or change the historical planning decisions above. See `docs/evidence/df-be-052/dotnet11-migration.md` for exact verification and remaining gates.
