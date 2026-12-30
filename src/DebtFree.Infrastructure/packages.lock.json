@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net11.0": {
+      "debtfree.application": {
+        "type": "Project",
+        "dependencies": {
+          "DebtFree.Domain": "[1.0.0, )"
+        }
+      },
+      "debtfree.domain": {
+        "type": "Project"
+      }
+    }
+  }
+}

@@ -36,3 +36,9 @@ The hosted .NET contract gate restores, builds and runs the real xUnit suite on 
 ## Current toolchain candidate — DF-BE-052
 
 The active standalone solution now targets `net11.0` with SDK `11.0.101` and runtime `11.0.1`. This local migration does not deploy production or change the historical planning decisions above. See `docs/evidence/df-be-052/dotnet11-migration.md` for exact verification and remaining gates.
+
+### Reproduce the standalone gate
+
+Run `pwsh -File scripts/test-backend.ps1` with SDK11.0.101. CI calls this same entrypoint: locked NuGet restore, build, full xUnit suite and nonempty/unskipped TRX validation. Reviewed dependency updates regenerate the five `packages.lock.json` files with `dotnet restore DebtFree.sln --force-evaluate`; commit the resulting resolution and review transitive version/content-hash changes. Ordinary CI restores cannot update the lock. NuGet auditing remains enabled.
+
+This synthetic service has no SQL persistence, migration runner or production activation workflow. SQL integration, canonical-commit artifact provenance, environment approval and release/rollback receipts remain required before persistence or deployment is introduced.
